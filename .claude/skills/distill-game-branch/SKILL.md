@@ -48,9 +48,10 @@ git switch -c distill/<topic> develop
 ## 3. 記録を持ってくる
 
 ```bash
-git show game/<slug>:docs/records/<file> > docs/records/<file>
+git show game/<slug>:docs/records/<file> > docs/records/<公開する名前のファイル>
 ```
 
+- **ゲームの名前を伏せる。** ファイル名と `game:` 欄、本文のゲームの名前（slug・タイトル）を、企画書の `public_name`（無ければユーザーと決めて企画書に書く）に置き換える。コミットのメッセージと PR の本文にも本当の名前を書かない（「ゲームのブランチ」と書く）。
 - `status: distilled` にする。
 - 「汎用化（蒸留）」を埋める: 汎用の部分 / 外したゲーム固有の部分 / 確かめたゲーム/ develop へのマージ（PR かコミット）。
 - 「運用した結果」はそのまま残す（なぜ足したかの根拠）。
@@ -63,7 +64,7 @@ git show game/<slug>:docs/records/<file> > docs/records/<file>
 ## 5. 確かめる
 
 ```bash
-$K check-generic                                  # Packages/ と claude/ にゲームの名前が残っていないか（0 でないなら直す）
+$K check-generic                                  # 公開する場所にゲームの名前（public_name 以外）・計画のファイルが無いか（0 でないなら直す）
 python tools/check_compile.py <Unity プロジェクト>   # C# を変えたとき。プロジェクトは docs/games/<slug>.md の project か、ユーザーに聞く
 ```
 

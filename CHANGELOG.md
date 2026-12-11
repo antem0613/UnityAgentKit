@@ -2,6 +2,7 @@
 
 ## 未リリース
 
+- 記録・PR ではゲームの名前を伏せる: 企画書に `public_name`（`kit.py worktree` が `game-xxxx` を入れる）、`kit.py record` はその名前で記録を作る、`check-generic` が公開する場所すべてのゲームの名前（行とファイル名）を止める。
 - 蒸留の目安からゲームの本数の条件（2 つ目のゲームで同じ困りごと）を外した。1 本のゲームで効いたものも、汎用に書ければ蒸留してよい。
 - 運用の仕組み: docs/operations.md（ブランチ・蒸留・昇格・記録の決まり）、記録（docs/records/）とひな形（docs/templates/）、tools/kit.py、CLAUDE.md。
 - 計画（目標・ロードマップ・ゲームの企画書）をリポジトリから外し、手元（game/<slug> と private/）に置くようにした。

@@ -121,6 +121,7 @@ python ..\UnityAgentKit-worktrees\my-game\install.py F:\Games\MyGame --game my-g
 ## 記録の書き方
 
 - 1 つのスキル・ツール・変更のまとまりに 1 ファイル。`docs/records/<YYYYMMDD>-<game>-<topic>.md`（ゲームのブランチで別々に作っても名前がぶつからない）。
+- `<game>` と `game:` 欄には、企画書の `public_name`（公開するときの名前。`kit.py worktree` が `game-xxxx` を入れる）を使う。ゲームの本当の名前は、記録・コミットのメッセージ・PR に書かない（`kit.py check-generic` が止める）。
 - ひな形は [templates/record.md](templates/record.md)。`tools/kit.py record` が作る。
 - 状態（`status`）:
 

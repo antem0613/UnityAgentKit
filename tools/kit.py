@@ -9,12 +9,13 @@
   python tools/kit.py records [--status <状態>]      記録の一覧（今のブランチのもの）
   python tools/kit.py setup                          クローンしたら一度流す（game/* を push させない hook を有効にする）
   python tools/kit.py candidates <slug>              game/<slug> の、develop にまだ無いコミットと、蒸留していない記録
-  python tools/kit.py check-generic [<base>]         <base>（既定 develop）からの変更に、ゲームの名前や計画（企画書など）が入っていないか
+  python tools/kit.py check-generic [<base>]         <base>（既定 develop）からの変更に、ゲームの名前（public_name 以外）や計画（企画書など）が入っていないか
 
 <slug> / <game> はゲームのブランチ game/<slug> の名前（英小文字・数字・ハイフン）。
 企画書 docs/games/<slug>.md はそのゲームのブランチにだけある（計画は公開しない）。
+記録には、企画書の public_name（公開するときの名前）を使う。ゲームの本当の名前は公開しない。
 """
-import datetime, os, re, subprocess, sys
+import datetime, os, re, secrets, subprocess, sys
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAMES_DIR = os.path.join(KIT, 'docs', 'games')
@@ -25,6 +26,7 @@ SLUG = re.compile(r'[a-z0-9][a-z0-9-]*')
 # 公開するブランチ（develop・distill・main）に入れてはいけない、手元だけの計画
 PLAN_PATHS = re.compile(r'^(docs/games/(?!README\.md$)[^/]+\.md|docs/roadmap\.md|private/.*)$')
 GENERIC_DIRS = ('Packages/', 'claude/')  # ゲームの名前を入れてはいけない場所
+PUBLIC_DIRS = ('Packages/', 'claude/', '.claude/', 'docs/', 'tools/', 'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'CLAUDE.md', 'install.py')  # 公開する場所すべて
 STATUSES = ('trial', 'adopted', 'distilled', 'released', 'retired')
 
 
@@ -57,6 +59,11 @@ def games():
 def need_game(slug):
     if slug not in games():
         sys.exit(f'知らないゲーム: {slug}（{", ".join(games()) or "まだ無い"}）。新しいゲームは python tools/kit.py worktree {slug} で始める')
+
+
+def public_name(slug):
+    """記録・PR で使う名前（企画書の public_name。無ければ slug のまま）。"""
+    return parse_meta(game_doc(slug)).get('public_name') or slug
 
 
 def game_doc(slug):
@@ -130,7 +137,7 @@ def cmd_status(_args):
         undistilled = sum(1 for l in git('cherry', 'develop', br).splitlines() if l.startswith('+'))
         counts = {s: 0 for s in STATUSES}
         for _, meta in record_files(br):
-            if meta.get('game') == slug and meta.get('status') in counts:
+            if meta.get('game') in (slug, public_name(slug)) and meta.get('status') in counts:
                 counts[meta['status']] += 1
         rec = f'{counts["trial"]}/{counts["adopted"]}/{counts["distilled"]}'
         print(f'{slug:<16}{ahead:>4}{behind:>5}{undistilled:>7}  {rec:<29}  {worktrees.get(br, "-")}')
@@ -160,7 +167,8 @@ def cmd_worktree(args):
     doc = os.path.join(path, 'docs', 'games', slug + '.md')
     if not os.path.exists(doc):
         with open(GAME_TEMPLATE, encoding='utf-8') as f:
-            text = f.read().replace('{slug}', slug).replace('{title}', slug)
+            text = (f.read().replace('{slug}', slug).replace('{title}', slug)
+                    .replace('{public_name}', 'game-' + secrets.token_hex(2)))
         os.makedirs(os.path.dirname(doc), exist_ok=True)
         with open(doc, 'w', encoding='utf-8', newline='\n') as f:
             f.write(text)
@@ -184,6 +192,7 @@ def cmd_record(args):
     if not SLUG.fullmatch(topic):
         sys.exit('topic は英小文字・数字・ハイフンで（例 ui-click-by-label）')
     today = datetime.date.today()
+    slug, game = game, public_name(game)  # 記録には公開するときの名前を使う
     path = os.path.join(RECORDS_DIR, f'{today:%Y%m%d}-{game}-{topic}.md')
     if os.path.exists(path):
         sys.exit(f'もうある: {path}')
@@ -193,8 +202,8 @@ def cmd_record(args):
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(text)
     branch = git('branch', '--show-current', check=False)
-    if branch != 'game/' + game:
-        print(f'注意: 今のブランチは {branch or "(なし)"}。ゲームでの試しなら game/{game}（の worktree）で作る')
+    if branch != 'game/' + slug:
+        print(f'注意: 今のブランチは {branch or "(なし)"}。ゲームでの試しなら game/{slug}（の worktree）で作る')
     print(os.path.relpath(path, KIT))
     return 0
 
@@ -259,9 +268,10 @@ def cmd_candidates(args):
 def game_names():
     names = set()
     for slug in games():
-        title = parse_meta(game_doc(slug)).get('title', '')
+        meta = parse_meta(game_doc(slug))
+        title, public = meta.get('title', ''), (meta.get('public_name') or '').lower()
         for n in (slug, slug.replace('-', '_'), slug.replace('-', ''), title, title.replace(' ', '')):
-            if len(n) >= 4:
+            if len(n) >= 4 and n.lower() != public:
                 names.add(n.lower())
     return sorted(names)
 
@@ -269,7 +279,7 @@ def game_names():
 def cmd_check_generic(args):
     base = args[0] if args else 'develop'
     fork = git('merge-base', base, 'HEAD')
-    diff = git('diff', '--unified=0', '--no-color', fork, '--', *GENERIC_DIRS)  # まだコミットしていない変更も含む
+    diff = git('diff', '--unified=0', '--no-color', fork, '--', *PUBLIC_DIRS)  # まだコミットしていない変更も含む
     names = game_names()
     hits, path, line_no = [], None, 0
     for line in diff.splitlines():
@@ -285,7 +295,13 @@ def cmd_check_generic(args):
                     hits.append(f'{path}:{line_no}: {n}: {line[1:].strip()[:100]}')
             line_no += 1
     # まだ git に足していない新しいファイル（diff に出ない）
-    for path in git('ls-files', '--others', '--exclude-standard', '--', *GENERIC_DIRS).splitlines():
+    added_paths = git('diff', '--name-only', '--diff-filter=AR', fork, '--', *PUBLIC_DIRS).splitlines()
+    for path in added_paths + git('ls-files', '--others', '--exclude-standard', '--', *PUBLIC_DIRS).splitlines():
+        low = path.lower()
+        for n in names:
+            if re.search(r'(?<![a-z0-9])' + re.escape(n) + r'(?![a-z0-9])', low):
+                hits.append(f'{path}: {n}: ファイル名')
+    for path in git('ls-files', '--others', '--exclude-standard', '--', *PUBLIC_DIRS).splitlines():
         try:
             with open(os.path.join(KIT, path), encoding='utf-8') as f:
                 lines = f.read().splitlines()
@@ -301,14 +317,14 @@ def cmd_check_generic(args):
     changed += git('ls-files', '--others', '--exclude-standard').splitlines()
     plans = sorted({p for p in changed if PLAN_PATHS.match(p)})
     if hits:
-        print(f'ゲームの名前が残っている（{", ".join(GENERIC_DIRS)} の、{base} から足した行）:')
+        print(f'ゲームの名前が残っている（{base} から足した行・ファイル名。記録には企画書の public_name を使う）:')
         print('\n'.join(hits))
     if plans:
         print('手元だけの計画が入っている（公開するブランチに入れない。企画書は game/<slug> にだけ置く）:')
         print('\n'.join(plans))
     if hits or plans:
         return 1
-    print(f'OK: {base} からの変更に、ゲームの名前（{", ".join(GENERIC_DIRS)}）も計画のファイルも無い')
+    print(f'OK: {base} からの変更に、ゲームの名前も計画のファイルも無い')
     return 0
 
 
