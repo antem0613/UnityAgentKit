@@ -1,5 +1,12 @@
 # 変更履歴
 
+## 未リリース
+
+- 運用の仕組み: docs/operations.md（ブランチ・蒸留・昇格・記録の決まり）、記録（docs/records/）とひな形（docs/templates/）、tools/kit.py、CLAUDE.md。
+- 計画（目標・ロードマップ・ゲームの企画書）をリポジトリから外し、手元（game/<slug> と private/）に置くようにした。
+- ライセンスを MIT にした（LICENSE、パッケージの LICENSE.md と package.json）。
+- 共同開発: CONTRIBUTING.md、PR のひな形、`game/*` の push を止める `.githooks/pre-push`（`kit.py setup`）、develop 専用の蒸留スキル `.claude/skills/distill-game-branch`、`kit.py candidates` / `check-generic`。
+
 ## 0.1.0（2026-12-11）
 
 Babel のデバッグ環境から、プロジェクトに依存しない部分を抜き出した最初の版。

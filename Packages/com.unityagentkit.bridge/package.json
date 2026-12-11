@@ -4,5 +4,6 @@
   "displayName": "Unity Agent Kit Bridge",
   "description": "Lets a CLI coding agent drive the open Unity editor through files: compile, play, run scenarios, take screenshots without play mode, and edit scenes, prefabs and assets without dialogs.",
   "unity": "2022.3",
+  "license": "MIT",
   "author": { "name": "antem0613" }
 }

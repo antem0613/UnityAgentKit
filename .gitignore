@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+.claude/settings.local.json
+# 手元だけの計画（目標・ロードマップ）。公開しない
+private/

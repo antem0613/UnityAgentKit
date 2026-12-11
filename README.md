@@ -26,9 +26,10 @@ claude/                              Claude Code 用（install.py がプロジ�
   skills/unity-edit-assets/          SKILL.md
   hooks/guard-unity-yaml.js          .unity / .prefab の直接編集を止める PreToolUse hook
   settings.hooks.json                hook の設定（install.py が settings.json に足す）
-docs/                                設計と、改良するときのメモ
+docs/                                設計・運用（operations.md）・記録（records/）・ひな形（templates/）
 install.py                           プロジェクトに入れる・更新する
 tools/check_compile.py               Unity を使わずにキットの C# をコンパイルする
+tools/kit.py                         運用の補助（ブランチの状態・worktree・記録）
 ```
 
 ## 必要なもの
@@ -117,8 +118,16 @@ python /path/to/UnityAgentKit/install.py <Unity プロジェクトのパス> --e
 
 ## キットを改良する
 
-[docs/development.md](docs/development.md) を見る。
+ゲームを作りながら改良する。ブランチ（`main` / `develop` / `game/<slug>` / `distill/<topic>`）、記録の書き方、蒸留と昇格の手順は [docs/operations.md](docs/operations.md)。コードの構成とコンパイルの確かめ方は [docs/development.md](docs/development.md)。
+
+```powershell
+python tools/kit.py status                 # 各ゲームのブランチの状態
+python tools/kit.py worktree <slug>   # ゲーム用の作業場所を作る（無ければブランチと企画書のひな形も）
+python tools/kit.py record <slug> <topic> --title "…"   # 記録を作る
+```
+
+協力してくれる人は [CONTRIBUTING.md](CONTRIBUTING.md) を見る（ゲームのブランチ `game/*` はリモートに上げず、蒸留したものを `develop` への PR で出す）。
 
 ## ライセンス
 
-未定（今は個人用）。
+[MIT](LICENSE)。パッケージにも同じ文（`Packages/com.unityagentkit.bridge/LICENSE.md`）を入れている。
