@@ -62,7 +62,7 @@ bash $E stop           # 閉じる（未保存のシーンがあれば止まる�
    bash $B shot <png> x y z  tx ty tz [fov] [w] [h]         # (x,y,z) から (tx,ty,tz) を見る
    bash $B shot-prefab Assets/.../X.prefab <png> [yaw] [pitch]   # Prefab だけ。yaw 0 は -Z 側から
    ```
-   何方向かから撮る（yaw を 35 / 145 / 215 / 325 などに変える）。png は Read で見る。png は一時フォルダ（スクラッチパッド）に置く。再生すると付く見た目（実行時のマテリアル・後処理）を確かめたいときだけ、再生して `screenshot` を使う。
+   何方向かから撮る（yaw を 35 / 145 / 215 / 325 などに変える）。png は Read で見る。png は一時フォルダ（スクラッチパッド）に置く。再生すると付く見た目（実行時のマテリアル・後処理）を確かめたいときだけ、再生して `screenshot` を使う。ビルドで見た目が変わらないかは、Development ビルドを `Game.exe -autoshot <png の絶対パス> [-autodelay 秒]` で起動して撮る（書いたら終わる。撮る前の状態は `DevAutoShot.BeforeShot` でゲームが作る）。
 
 4. **動かす**（再生する）
    動き・判定は、その変更を確かめるシナリオだけを流す（下の「シナリオを選ぶ」）。

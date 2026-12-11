@@ -115,12 +115,21 @@ namespace UnityAgentKit.Editor
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
             var overlays = new List<Canvas>();
+            var sorting = new List<(int layer, int order)>();
             foreach (var cv in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
                 if (cv.isRootCanvas && cv.renderMode == RenderMode.ScreenSpaceOverlay) overlays.Add(cv);
             try
             {
-                foreach (var cv in overlays)
+                // カメラの前に置き直した Canvas は、スプライトと同じ並べ方になる（2D では奥行きでなく Sorting Layer と Order）。
+                // オーバーレイはいつも一番手前なので、いちばん後ろの Sorting Layer の一番大きい Order にして、手前に描く
+                var lastLayer = SortingLayer.layers.Length > 0 ? SortingLayer.layers[SortingLayer.layers.Length - 1].id : 0;
+                overlays.Sort((a, b) => a.sortingOrder.CompareTo(b.sortingOrder));   // オーバーレイどうしの前後は保つ
+                for (int i = 0; i < overlays.Count; i++)
                 {
+                    var cv = overlays[i];
+                    sorting.Add((cv.sortingLayerID, cv.sortingOrder));
+                    cv.sortingLayerID = lastLayer;
+                    cv.sortingOrder = short.MaxValue - (overlays.Count - 1 - i);
                     cv.renderMode = RenderMode.ScreenSpaceCamera;
                     cv.worldCamera = top;
                     cv.planeDistance = top.nearClipPlane + 0.01f;
@@ -141,7 +150,13 @@ namespace UnityAgentKit.Editor
             finally
             {
                 foreach (var c in cams) if (c != null) { c.targetTexture = null; c.ResetAspect(); }
-                foreach (var cv in overlays) if (cv != null) { cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.worldCamera = null; }
+                for (int i = 0; i < overlays.Count; i++)
+                {
+                    var cv = overlays[i];
+                    if (cv == null) continue;
+                    cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.worldCamera = null;
+                    if (i < sorting.Count) { cv.sortingLayerID = sorting[i].layer; cv.sortingOrder = sorting[i].order; }
+                }
                 Object.DestroyImmediate(rt);
                 Object.DestroyImmediate(tex);
             }
