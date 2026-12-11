@@ -2,6 +2,8 @@
 
 ## 未リリース
 
+- Development ビルドの `-autoshot <png> [-autodelay 秒]`: 起動して画面を書いて終わる（`DevAutoShot.BeforeShot` で撮る前の状態を作る）。
+- バッチモードの `screenshot`: 画面に重ねる UI を、2D のスプライトより手前に描く。
 - `asset-new`: `shader:<シェーダー名>` でマテリアルを作る。複製の元に `Packages/` のアセットも使える。
 - バッチモードのエディター: `editor.sh start | stop | status` でエージェントが Unity を起動・停止する（既定は画面なし）。ブリッジに `quit`、`status` に `batchmode`。バッチモードでも再生中の `screenshot` が撮れる（カメラを直に描く）。
 - 記録・PR ではゲームの名前を伏せる: 企画書に `public_name`（`kit.py worktree` が `game-xxxx` を入れる）、`kit.py record` はその名前で記録を作る、`check-generic` が公開する場所すべてのゲームの名前（行とファイル名）を止める。
