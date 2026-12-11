@@ -14,6 +14,7 @@
 | コマンド | 再生中 | 内容 |
 |---|---|---|
 | `ping` / `status` / `help` | 可 | 生きているか・状態（再生・コンパイル・エラー・開いているシーン・未保存か） |
+| `quit` | 不可 | エディターを閉じる（未保存のシーンがあれば止めて理由を返す）。`editor.sh stop` が使う |
 | `refresh` | 可 | 変更を取り込む（コンパイルが始まる） |
 | `reimport <asset...>` | 不可 | 取り込み直す |
 | `menu "<メニュー>"` | 不可 | `menuPrefixes` の頭で始まるメニューだけ |
@@ -22,7 +23,7 @@
 | `save` / `discard` | 不可 | 開いているシーンを保存 / 未保存の変更を捨てる（`Temp/EditorBridge/backup` に残す） |
 | `play [scene] [reload]` | — | 再生する。ドメインリロードは省く（`reload` を付けるとする）。シーンをビルド一覧に足す |
 | `stop` | 可 | 止める |
-| `screenshot <png>` | 再生中だけ | ゲームの画面 |
+| `screenshot <png> [w h]` | 再生中だけ | ゲームの画面。バッチモードでは Game ビューが無いので、有効なカメラを直に描く（画面に重ねる UI も一緒に。既定 1600x900） |
 | `shot <png> x y z tx ty tz [fov] [w] [h]` | 可（編集中に使う） | 一時的なカメラで (x,y,z) から (tx,ty,tz) を描く。シーンは変えない |
 | `shot-prefab <prefab> <png> [yaw] [pitch]` | 可（編集中に使う） | Prefab だけを描く（yaw 0 は -Z 側から） |
 | `where <name>` | 可 | 名前を含むオブジェクトの位置と外形 |
@@ -75,3 +76,7 @@
 
 - 返事を待つ間にダイアログが出たら、`claude/skills/unity-test/dialogs.json`（キットの既定）と `ProjectSettings/AgentKitDialogs.json`（プロジェクト）の決まりに合うものは自動で押して待ち続ける（1 回のコマンドで 5 回まで。出力に `AUTO-PRESSED:`）。決まりは `{"rules": [{"title": "…", "button": "OK", "why": "…"}]}`。`titleRegex`・`textContains` も使える。作業が消えうるボタンは、決まりに書いても押さない。
 - 押したものは `Temp/EditorBridge/dialogs.log` に残る（日時・auto / agent / user-confirmed・タイトル・ボタン・本文）。
+
+## エディターの起動・停止（editor.sh）
+
+`bash .claude/skills/unity-test/editor.sh start [--gui] | stop | status`。`start` は既定でバッチモード（`-batchmode`。画面なし）で起動し、ブリッジがつながるまで待つ。版は `ProjectSettings/ProjectVersion.txt`、場所は `UNITY_EDITOR` → Unity Hub の置き場 → 既定の置き場。ログは `Logs/AgentKit-Editor.log`。`status` の返事に `batchmode: True/False` が入る。

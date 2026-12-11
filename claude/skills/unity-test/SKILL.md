@@ -5,19 +5,36 @@ description: 開いている Unity エディターで、コードや Prefab・�
 
 # 変更を確かめる
 
-動作の確認は、ユーザーが開いたままにしている Unity エディターを EditorBridge（UnityAgentKit パッケージ）経由で操作して行う。batchmode で別の Unity を起動しない（同じプロジェクトを 2 つの Unity で開けない）。
+動作の確認は、開いている Unity エディター（ユーザーの画面のエディターか、自分で起動したバッチモードのエディター）を EditorBridge（UnityAgentKit パッケージ）経由で操作して行う。コマンドを 1 回流して終わる `-batchmode -quit` の Unity は使わない（同じプロジェクトを 2 つの Unity で開けず、起動のたびに数十秒かかる）。
 
 ```bash
 B=.claude/skills/unity-test/bridge.sh     # 1 コマンドずつ送る
 R=.claude/skills/unity-test/run.sh        # シナリオを流す
+E=.claude/skills/unity-test/editor.sh     # エディターを起動する・止める
 ```
+
+## エディターが動いていないとき
+
+`bash $B status` が `NO UNITY`（終了コード 4）なら、自分で起動する:
+
+```bash
+bash $E start          # バッチモード（画面なし）で起動し、ブリッジがつながるまで待つ。既定
+bash $E start --gui    # 画面のあるエディター（ユーザーが見る・触るときだけ）
+bash $E stop           # 閉じる（未保存のシーンがあれば止まる。save / discard を先に）
+```
+
+- バッチモードでも、ブリッジのコマンド・再生・シナリオ・スクショ（再生中の `screenshot` も、再生しない `shot` も）は同じに使える。ダイアログは出ない（Unity が既定のボタンを選ぶ）。
+- Windows で Python などから `bridge.sh` を呼ぶときは、`bash` ではなく Git の bash をフルパスで呼ぶ（`subprocess.run(['bash', …])` は WSL の bash を拾い、何もせずに終わる）。
+- 起動したばかりのバッチモードのエディターは、シーンを開いていない。`run.sh` は自分で開く。編集するなら先に `bash $B open <シーン>`。
+- ユーザーが画面のエディターで同じプロジェクトを開いているなら、バッチモードは起動できない（同じプロジェクトを 2 つの Unity で開けない）。そのまま画面のエディターを使う。
+- バッチモードのログは `Logs/AgentKit-Editor.log`。
 
 パスは Unity プロジェクトのあるリポジトリの根から。Unity プロジェクトがサブフォルダにあっても、スクリプトが自分で探す（見つからなければ `UNITY_PROJECT=<パス>` を付ける）。
 
 ## まず知っておくこと: 再生とリロードは高い
 
 - コードを変えると、コンパイルのあとにドメインリロードが走る。ブリッジの `play` は再生のときのリロードを省く（その再生だけ。下の「static」）。
-- Unity は、リロードのたびに文字表示のフォント（DontSave の FontAsset・Material・Atlas）を溜める（Unity の不具合）。開いたまま何百回もリロードすると、1 回が 1 分を超える。`run.sh` は直前のリロードが 20 秒を超えると警告を出す。そのときはユーザーに Unity の再起動を勧める（自分では再起動しない。溜まり具合は `bash $B memory FontAsset`）。
+- Unity は、リロードのたびに文字表示のフォント（DontSave の FontAsset・Material・Atlas）を溜める（Unity の不具合）。開いたまま何百回もリロードすると、1 回が 1 分を超える。`run.sh` は直前のリロードが 20 秒を超えると警告を出す。そのときは、自分で起動したバッチモードのエディター（`bash $B status` の `batchmode: True`）なら `bash $E stop` と `bash $E start` で自分で再起動する。画面のエディター（ユーザーのもの）ならユーザーに再起動を勧める（溜まり具合は `bash $B memory FontAsset`）。
 - だから一番効くのは**リロードと再生の回数を減らすこと**。
   - 「少し直す → 流す」を細かく繰り返さない。ひと続きの変更を終えてから、まとめて 1 回流す。
   - 同じシーンで流すシナリオは、1 回の `run.sh` に並べる（`run.sh <シーン> a b c`）。
