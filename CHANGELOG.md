@@ -2,10 +2,10 @@
 
 ## 未リリース
 
+- `asset-new`: `shader:<シェーダー名>` でマテリアルを作る。複製の元に `Packages/` のアセットも使える。
 - Tilemap のコマンド: `tile-set`（1 マス・矩形）、`tile-rows`（文字の地図で塗る）、`tile-get`（文字の地図で見る）。
 - `asset-set` / `asset-get` の `importer.<プロパティ>`: 取り込みの設定（TextureImporter など）を見る・変えて取り込み直す。
 - `set` / `asset-set` で配列に `a, b, c` を渡すと中身ごと入れ替える（`[]` で空に。要素がベクトル・色のときは要素ごとに）。
-- `asset-new`: `shader:<シェーダー名>` でマテリアルを作る。複製の元に `Packages/` のアセットも使える。
 - バッチモードのエディター: `editor.sh start | stop | status` でエージェントが Unity を起動・停止する（既定は画面なし）。ブリッジに `quit`、`status` に `batchmode`。バッチモードでも再生中の `screenshot` が撮れる（カメラを直に描く）。
 - 記録・PR ではゲームの名前を伏せる: 企画書に `public_name`（`kit.py worktree` が `game-xxxx` を入れる）、`kit.py record` はその名前で記録を作る、`check-generic` が公開する場所すべてのゲームの名前（行とファイル名）を止める。
 - 導入スキル `.claude/skills/install-into-project`（既存・新規を問わず、調べる→決める→install.py→Unity で確かめる）。install.py に `--game`（ゲームの CLAUDE.md に企画書・worktree・介入の記録の決まり）、`--scaffold`（ゲームとシナリオの asmdef と見本シナリオ）、Unity 用の `.gitignore` / `.gitattributes`（行末は LF）、CLAUDE.md の agentkit の節。
