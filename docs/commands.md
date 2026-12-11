@@ -43,7 +43,7 @@
 | `component <target> <path> <Type> [remove]` | コンポーネントを足す・外す |
 | `remove <target> <path>` | 消す |
 | `get <target> [path] [Component] [property]` | 中身を見る |
-| `asset-new <path> <型名 \| 元のアセット>` | ScriptableObject を作る・複製する |
+| `asset-new <path> <型名 \| 元のアセット \| shader:<シェーダー名>>` | ScriptableObject を作る・アセットを複製する（元は `Assets/` か `Packages/`）・マテリアルを作る |
 | `asset-set <asset[#sub]> <property> <value>` | アセットの値を変える |
 | `asset-get <asset> [property]` | アセットの中身を見る |
 
