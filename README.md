@@ -41,6 +41,8 @@ tools/kit.py                         運用の補助（ブランチの状態・w
 
 ## 入れる
 
+Claude Code を使うなら、キットのリポジトリで「<パス> に導入して」と頼むと、スキル [install-into-project](.claude/skills/install-into-project/SKILL.md) がプロジェクトを調べて（既存か新規か、重なるもの、入れ方）入れ、Unity でシナリオ 1 本まで確かめる。新規なら Unity のプロジェクトを作るところから。手で入れるなら:
+
 ```bash
 python /path/to/UnityAgentKit/install.py <Unity プロジェクトのパス>           # file: で参照（キットを直すとすぐ効く）
 python /path/to/UnityAgentKit/install.py <Unity プロジェクトのパス> --embed   # パッケージをプロジェクトにコピー
@@ -49,6 +51,9 @@ python /path/to/UnityAgentKit/install.py <Unity プロジェクトのパス> --e
 - `Packages/manifest.json` にパッケージを足す（`--embed` なら `Packages/` にコピー）。
 - `ProjectSettings/AgentKitSettings.json` が無ければ作る。
 - リポジトリの根の `.claude/` に、スキル・hook をコピーし、`settings.json` に hook を足す（既にあれば足さない）。
+- リポジトリの根に `.gitignore` / `.gitattributes`（無いときだけ、Unity 用）と、CLAUDE.md にキットの使い方の節を足す。
+- `--scaffold <名前>`: ゲームのコード（`Assets/Scripts/<名前>.asmdef`）とシナリオ（`Assets/Tests/Scenarios/<名前>.Scenarios.asmdef`、見本の `smoke`）の asmdef を作る（新しいプロジェクト向け）。
+- `--game <slug>`: キットを育てるゲームとして入れる（CLAUDE.md に企画書と worktree の場所、介入を記録する決まりが入る）。
 - 入れ直すと更新になる（スキルは上書き。設定はそのまま）。
 
 `file:` の参照はこのマシンのパスなので、チームで共有するなら `--embed` か、キットを git に置いて `"com.unityagentkit.bridge": "https://…/UnityAgentKit.git?path=Packages/com.unityagentkit.bridge"` にする。
