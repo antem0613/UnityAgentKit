@@ -152,6 +152,9 @@ namespace UnityAgentKit
                     if (routine != null) yield return RunSafe(n, routine);
                     try { suite.Cleanup(); } catch (Exception ex) { Debug.LogException(ex); }
                     try { AfterEachScenario?.Invoke(); } catch (Exception ex) { Debug.LogException(ex); }
+#if AGENTKIT_INPUTSYSTEM
+                    try { AgentInput.ReleaseAll(); } catch (Exception ex) { Debug.LogException(ex); }
+#endif
                     if (m_SectionFilter != null && !m_Sections.Exists(x => x.ran))
                         Check(false, m_Sections.Count == 0
                             ? $"{key} はセクションで分けていない（{n} では選べない。名前だけで流す）"

@@ -122,7 +122,8 @@ public class DoorScenarios : ScenarioSuite
 
 - 1 つのシナリオで確かめるのは、1 つの対象・1 つの機能だけ。既存の束に足さない。
 - 説明の末尾に流すシーンを `（T02）` のように書く。
-- 決まった状態から始め、前のシナリオが残した状態に頼らない。後片付けは `Cleanup()` か `ScenarioRunner.AfterEachScenario`。
+- 決まった状態から始め、前のシナリオが残した状態に頼らない。後片付けは `Cleanup()` か `ScenarioRunner.AfterEachScenario`。シナリオは同じ再生の中で続けて流れるので、ゲームに「最初からやり直す」（シーンを読み直さないもの）を作って、シナリオの頭で呼ぶとよい。
+- 操作は、ゲームのメソッドを呼ぶより、入力を流し込むほうが本物に近い（Input System のとき）: `AgentInput.Down(Key.D)` / `Up` / `yield return AgentInput.Hold(Key.Space, 0.3f)` / `Tap(Key.E)` / `Stick(v)` / `Press(GamepadButton.South)`。シナリオのあとは ScenarioRunner が全部離す。バッチモードではフレームがとても速いので、長さが効く操作（ジャンプの高さなど）はフレーム数でなく `Hold(キー, 秒)` で書く。
 - 決め打ちの `WaitForSeconds` より、`WaitUntil(条件, タイムアウト)` / `Expect(…)` で待つ。`Check` の文には数値を入れる（落ちたときに読める）。
 - テスト用のコード（シナリオ・フック）は、テスト用の asmdef か `#if UNITY_EDITOR || DEVELOPMENT_BUILD` に入れ、製品に入れない。
 - シーンの既定（`sceneScenarios`）には、ユーザーに頼まれない限り入れない（名前を指定すれば流れる）。
