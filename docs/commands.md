@@ -40,13 +40,16 @@
 | `scene-new <path>` | 空のシーンを作って開く |
 | `prefab-new <path> [元の Prefab] [variant=1]` | 空の Prefab・複製・バリアント |
 | `add <target> <prefab \| empty[:名前] \| primitive:Cube> [parent= name= pos= rot= scale= world=1]` | 置く |
-| `set <target> <path> <Component> <property> <value>` | 値を変える（`items[+]` で配列の末尾に足す） |
+| `set <target> <path> <Component> <property> <value>` | 値を変える（`items[+]` で配列の末尾に足す。配列に `a, b, c` で中身ごと、`[]` で空に） |
 | `component <target> <path> <Type> [remove]` | コンポーネントを足す・外す |
 | `remove <target> <path>` | 消す |
 | `get <target> [path] [Component] [property]` | 中身を見る |
 | `asset-new <path> <型名 \| 元のアセット \| shader:<シェーダー名>>` | ScriptableObject を作る・アセットを複製する（元は `Assets/` か `Packages/`）・マテリアルを作る |
-| `asset-set <asset[#sub]> <property> <value>` | アセットの値を変える |
-| `asset-get <asset> [property]` | アセットの中身を見る |
+| `asset-set <asset[#sub]> <property \| importer.<property>> <value>` | アセットの値を変える。`importer.` で取り込みの設定（TextureImporter など）を変えて取り込み直す |
+| `asset-get <asset> [property \| importer \| importer.<property>]` | アセットの中身・取り込みの設定を見る |
+| `tile-set <target> <Tilemap のパス> <タイル \| null> <x,y> [x2,y2]` | 1 マスか矩形にタイルを置く・消す（Tilemap モジュールがあるとき） |
+| `tile-rows <target> <パス> <左上 x,y> <凡例 c=タイル;...> <行...>` | 文字の地図で塗る（行は上から、`.` は消す、`_` はそのまま） |
+| `tile-get <target> <パス> [凡例]` | 置いてあるタイルを文字の地図で見る |
 
 値の書き方は unity-edit-assets スキルの「set の値」。
 

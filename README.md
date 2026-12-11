@@ -20,7 +20,7 @@ Babel（Unity 6 の VR/PC 協力ゲーム）で使ってきたデバッグ環境
 ```
 Packages/com.unityagentkit.bridge/   Unity パッケージ（UPM）
   Runtime/   ScenarioRunner, ScenarioSuite, [Scenario], [BridgeHooks], BuiltinHooks
-  Editor/    EditorBridge（コマンド・編集・スクショ・ディスクの監視）, EditorGuards, AgentKitSettings, TestScenesBuildFilter
+  Editor/    EditorBridge（コマンド・編集・Tilemap・スクショ・ディスクの監視）, EditorGuards, AgentKitSettings, TestScenesBuildFilter
 claude/                              Claude Code 用（install.py がプロジェクトの .claude/ にコピーする）
   skills/unity-test/                 SKILL.md, bridge.sh, run.sh, candidates.py, lint.py, project.sh/.py, unity-windows.ps1
   skills/unity-edit-assets/          SKILL.md
