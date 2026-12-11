@@ -113,6 +113,19 @@ def record_files(ref=None):
     return out
 
 
+def undistilled_files(br):
+    """game ブランチで変えたファイルのうち、今も develop と中身が違うもの（計画のファイルは除く）。
+    蒸留して develop に入ったもの・develop を取り込んだだけのもの・企画書は数えない。"""
+    since_fork = set(git('diff', '--name-only', f'develop...{br}').splitlines())
+    differ_now = set(git('diff', '--name-only', 'develop', br).splitlines())
+    return sorted(p for p in since_fork & differ_now if not PLAN_PATHS.match(p))
+
+
+def plan_only(sha):
+    files = git('show', '--name-only', '--format=', sha).splitlines()
+    return bool(files) and all(PLAN_PATHS.match(f) for f in files)
+
+
 def cmd_status(_args):
     if not branch_exists('develop'):
         sys.exit('develop ブランチが無い（git branch develop main で作る）')
@@ -126,6 +139,7 @@ def cmd_status(_args):
     print(f'develop: main より {behind_main} コミット先（main へ上げていないもの）')
     print()
     print(f'{"ゲーム":<16}{"先":>4}{"遅れ":>5}{"未蒸留":>7}  記録(trial/adopted/distilled)  worktree')
+    print(f'{"":<16}{"":>4}{"":>5}{"(ファイル)":>7}')
     for slug in games():
         br = 'game/' + slug
         if not branch_exists(br):
@@ -134,7 +148,7 @@ def cmd_status(_args):
         ahead = git('rev-list', '--count', f'develop..{br}')
         behind = git('rev-list', '--count', f'{br}..develop')
         # git cherry: develop に同じ変更が無いコミット（+）。cherry-pick したものは数えない
-        undistilled = sum(1 for l in git('cherry', 'develop', br).splitlines() if l.startswith('+'))
+        undistilled = len(undistilled_files(br))
         counts = {s: 0 for s in STATUSES}
         for _, meta in record_files(br):
             if meta.get('game') in (slug, public_name(slug)) and meta.get('status') in counts:
@@ -142,7 +156,8 @@ def cmd_status(_args):
         rec = f'{counts["trial"]}/{counts["adopted"]}/{counts["distilled"]}'
         print(f'{slug:<16}{ahead:>4}{behind:>5}{undistilled:>7}  {rec:<29}  {worktrees.get(br, "-")}')
     print()
-    print('遅れ > 0 なら、そのゲームのブランチで git merge develop。未蒸留が溜まったら distill/<topic> で develop へ。')
+    print('先・遅れ はコミット数。未蒸留は、ゲームのブランチで変えて今も develop と違うファイルの数（企画書は数えない）。')
+    print('遅れ > 0 なら、そのゲームのブランチで git merge develop。未蒸留が溜まったら distill/<topic> で develop へ（python tools/kit.py candidates <slug>）。')
     return 0
 
 
@@ -241,8 +256,14 @@ def cmd_candidates(args):
     br = 'game/' + slug
     if not branch_exists(br):
         sys.exit(f'{br} が無い')
-    print(f'## {br} の、develop にまだ無いコミット（古い順）')
-    lines = [l for l in git('cherry', '-v', 'develop', br).splitlines() if l.startswith('+')]
+    files = undistilled_files(br)
+    print(f'## {br} で変えて、今も develop と違うファイル')
+    print('\n'.join(f'    {f}' for f in files) if files else '（なし）')
+    print()
+    print(f'## それを含む、develop にまだ無いコミット（古い順。企画書だけのコミットは除く）')
+    lines = [l for l in git('cherry', '-v', 'develop', br).splitlines()
+             if l.startswith('+') and not plan_only(l.split(' ', 2)[1])
+             and set(git('show', '--name-only', '--format=', l.split(' ', 2)[1]).splitlines()) & set(files)]
     if not lines:
         print('（なし）')
     for l in lines:
