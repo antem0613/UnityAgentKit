@@ -40,7 +40,7 @@ Claude Code を使うなら、本体のフォルダで `develop` に切り替え
 
 - [ ] 向き先は `develop`（`main` 向けはメンテナーの昇格だけ）。
 - [ ] スキル・ツール・パッケージを足す・変えるなら、**記録がある**（なぜ足したか・運用した結果・問題と対策）。結果が 1 本のゲームだけなら、そう書く。
-- [ ] `Packages/` と `claude/` にゲームの名前・型・シーン名が無い（`kit.py check-generic`）。
+- [ ] ゲームの名前・型・シーン名が無い（`kit.py check-generic`）。記録には企画書の `public_name` を使う。
 - [ ] C# を変えたら `check_compile.py` が通る。`Packages/` に足したファイルの `.meta` がある。
 - [ ] `CHANGELOG.md` の「未リリース」、必要なら `README.md` / `docs/commands.md` / `SKILL.md` を直した。
 - [ ] 文書は日本語。
