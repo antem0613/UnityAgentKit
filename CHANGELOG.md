@@ -1,0 +1,12 @@
+# 変更履歴
+
+## 0.1.0（2026-12-11）
+
+Babel のデバッグ環境から、プロジェクトに依存しない部分を抜き出した最初の版。
+
+- EditorBridge: ファイル経由のコマンド（状態・取り込み・シーンの開閉・再生・スクショ・ログ・メニュー・メモリ）、シーン / Prefab / ScriptableObject の編集、再生しないスクショ（shot / shot-prefab / where）、ディスクで変わったシーンの読み直し、再生時のドメインリロードの省略。
+- ScenarioRunner: `[Scenario]` 属性で登録、`名前:キー` のセクション絞り込み、例外をそのシナリオの FAIL にする、`IsReady` / `AfterEachScenario`、プレイヤーの `-agentScenario`。
+- 組み込みフック: Run / Scenario / Scenarios / Tree / Find / Bounds / Overview / UIClick / TimeScale。
+- EditorGuards（ダイアログを出さない入口）、AgentKitSettings、テスト用シーンをビルドから外すフィルター。
+- Claude Code: unity-test / unity-edit-assets スキル、bridge.sh（ダイアログ・応答なしの検出）、run.sh（シーンの自動選択・--changed・--reload）、candidates.py、lint.py、YAML 直接編集を止める hook。
+- install.py、tools/check_compile.py。

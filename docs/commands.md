@@ -1,0 +1,67 @@
+# EditorBridge のコマンド
+
+`bash .claude/skills/unity-test/bridge.sh <コマンド> [引数...]`。引数に空白を含むときは引用符で囲む。
+
+## やりとり
+
+- `Temp/EditorBridge/request.txt` に、1 行目 id、2 行目コマンド、3 行目以降に引数を 1 行ずつ書く（bridge.sh は一度 `.tmp` に書いて名前を変える）。
+- エディターは 0.5 秒ごとに読み、`response-<id>.txt` に返す。先頭 5 行が見出し（`id` / `command` / 時刻 / `playing=… compiling=… compileFailed=…` / `---`）、6 行目から中身。
+- `Temp/EditorBridge/heartbeat` を毎回書き換える（エディターが生きている合図）。
+- 返事の末尾の `notes:` は、頼まれたこと以外にしたこと（ディスクから読み直した、ビルド一覧に足した、未保存の変更をバックアップして捨てた、メニューを止めた、など）。
+
+## 一覧
+
+| コマンド | 再生中 | 内容 |
+|---|---|---|
+| `ping` / `status` / `help` | 可 | 生きているか・状態（再生・コンパイル・エラー・開いているシーン・未保存か） |
+| `refresh` | 可 | 変更を取り込む（コンパイルが始まる） |
+| `reimport <asset...>` | 不可 | 取り込み直す |
+| `menu "<メニュー>"` | 不可 | `menuPrefixes` の頭で始まるメニューだけ |
+| `open <scene>` | 不可 | 開く。未保存のシーンがあれば止めて理由を返す |
+| `reload <scene>` | 不可 | ディスクから読み直す（未保存の変更はバックアップして捨てる） |
+| `save` / `discard` | 不可 | 開いているシーンを保存 / 未保存の変更を捨てる（`Temp/EditorBridge/backup` に残す） |
+| `play [scene] [reload]` | — | 再生する。ドメインリロードは省く（`reload` を付けるとする）。シーンをビルド一覧に足す |
+| `stop` | 可 | 止める |
+| `screenshot <png>` | 再生中だけ | ゲームの画面 |
+| `shot <png> x y z tx ty tz [fov] [w] [h]` | 可（編集中に使う） | 一時的なカメラで (x,y,z) から (tx,ty,tz) を描く。シーンは変えない |
+| `shot-prefab <prefab> <png> [yaw] [pitch]` | 可（編集中に使う） | Prefab だけを描く（yaw 0 は -Z 側から） |
+| `where <name>` | 可 | 名前を含むオブジェクトの位置と外形 |
+| `logs [keep]` / `clear-logs` | 可 | 前回からのログ（`keep` で消さない） |
+| `hook <name> [args...]` | 再生中だけ | `[BridgeHooks]` クラスの `public static string Name(string[] args)` を呼ぶ |
+| `memory [unload \| <Type>]` | 可 | 読み込まれているオブジェクトの数を型ごとに（unload: 解放して数え直す / 型名: その型の名前ごと） |
+
+### 編集（再生中は不可。コマンドごとに保存）
+
+`<target>` は `scene`（開いているシーン）か `Assets/...prefab`。
+
+| コマンド | 内容 |
+|---|---|
+| `scene-new <path>` | 空のシーンを作って開く |
+| `prefab-new <path> [元の Prefab] [variant=1]` | 空の Prefab・複製・バリアント |
+| `add <target> <prefab \| empty[:名前] \| primitive:Cube> [parent= name= pos= rot= scale= world=1]` | 置く |
+| `set <target> <path> <Component> <property> <value>` | 値を変える（`items[+]` で配列の末尾に足す） |
+| `component <target> <path> <Type> [remove]` | コンポーネントを足す・外す |
+| `remove <target> <path>` | 消す |
+| `get <target> [path] [Component] [property]` | 中身を見る |
+| `asset-new <path> <型名 \| 元のアセット>` | ScriptableObject を作る・複製する |
+| `asset-set <asset[#sub]> <property> <value>` | アセットの値を変える |
+| `asset-get <asset> [property]` | アセットの中身を見る |
+
+値の書き方は unity-edit-assets スキルの「set の値」。
+
+## 組み込みのフック（再生中）
+
+| フック | 内容 |
+|---|---|
+| `Run <名前...\|all>` / `Scenario` | シナリオを始める / 結果（run.sh が使う） |
+| `Scenarios` | 登録されているシナリオ |
+| `Tree [ルート] [深さ]` | 階層（有効か・コンポーネント・位置か UI の大きさ・文字） |
+| `Find <名前の一部>` | 名前を含むオブジェクトのパスと位置 |
+| `Bounds <パス>` | Renderer ごとのメッシュ・頂点数・外形 |
+| `Overview x y z tx ty tz \| off` | 確認用のカメラを置く（`screenshot` で撮る） |
+| `UIClick <ボタンの文字>` | uGUI のボタンを文字で探して押す |
+| `TimeScale [値]` | 時間の進み |
+
+## bridge.sh の終了コード
+
+0 返事あり / 3 ダイアログで止まっている（Windows）/ 4 Unity が無い・1 分以上応答なし / 5 時間切れ（`BRIDGE_TIMEOUT`、既定 300 秒）
