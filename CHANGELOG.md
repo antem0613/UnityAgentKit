@@ -2,6 +2,7 @@
 
 ## 未リリース
 
+- unity-test: Unity のダイアログを内容に応じて押す。本文も読む（`bridge.sh dialog`）、エージェントが押す（`dialog-press`。作業が消えうるボタンは `--confirmed` が要る）、決まり（`dialogs.json`・`ProjectSettings/AgentKitDialogs.json`）に合うものは自動で押す。押したものは `Temp/EditorBridge/dialogs.log` に残る。
 - 蒸留の目安からゲームの本数の条件（2 つ目のゲームで同じ困りごと）を外した。1 本のゲームで効いたものも、汎用に書ければ蒸留してよい。
 - 運用の仕組み: docs/operations.md（ブランチ・蒸留・昇格・記録の決まり）、記録（docs/records/）とひな形（docs/templates/）、tools/kit.py、CLAUDE.md。
 - 計画（目標・ロードマップ・ゲームの企画書）をリポジトリから外し、手元（game/<slug> と private/）に置くようにした。
