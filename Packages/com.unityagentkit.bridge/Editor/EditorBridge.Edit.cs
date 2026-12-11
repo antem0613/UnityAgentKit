@@ -383,15 +383,24 @@ namespace UnityAgentKit.Editor
 
         // ---------------- assets (ScriptableObject, Material, ...) ----------------
 
-        /// <summary>asset-new &lt;Assets/...asset&gt; &lt;ScriptableObject の型 | 複製する元のアセット&gt;</summary>
+        /// <summary>asset-new &lt;Assets/...asset&gt; &lt;ScriptableObject の型 | 複製する元のアセット（Assets/ か Packages/）| shader:&lt;シェーダー名&gt;（マテリアル）&gt;</summary>
         static string AssetNew(List<string> args)
         {
-            if (args.Count < 2) throw new EditException("usage: asset-new <Assets/...asset> <ScriptableObject type | source asset to copy>");
+            if (args.Count < 2) throw new EditException("usage: asset-new <Assets/...asset> <ScriptableObject type | source asset to copy (Assets/ or Packages/) | shader:<name> for a material>");
             var path = args[0];
             if (!path.StartsWith("Assets/")) throw new EditException($"path must start with Assets/: {path}");
             if (File.Exists(path)) throw new EditException($"already exists: {path}");
             EnsureFolder(Path.GetDirectoryName(path).Replace('\\', '/'));
-            if (args[1].StartsWith("Assets/"))
+            if (args[1].StartsWith("shader:"))
+            {
+                var name = string.Join(" ", args.Skip(1)).Substring("shader:".Length);
+                var shader = Shader.Find(name);
+                if (shader == null) throw new EditException($"shader not found: {name}");
+                AssetDatabase.CreateAsset(new Material(shader), path);
+                AssetDatabase.SaveAssets();
+                return $"created Material {path} ({shader.name})";
+            }
+            if (args[1].StartsWith("Assets/") || args[1].StartsWith("Packages/"))
             {
                 if (AssetDatabase.LoadMainAssetAtPath(args[1]) == null) throw new EditException($"asset not found: {args[1]}");
                 if (!AssetDatabase.CopyAsset(args[1], path)) throw new EditException($"could not copy {args[1]} to {path}");

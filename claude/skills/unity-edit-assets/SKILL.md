@@ -36,7 +36,7 @@ bash $B help
 | `remove <target> <パス>` | オブジェクトを消す |
 | `get <target> [パス] [コンポーネント] [プロパティ]` | 中身を見る（パスなしで階層、パスだけで Transform とコンポーネント一覧） |
 | `open <シーン>` / `save` / `discard` | シーンを開く・保存・未保存の変更を捨てる |
-| `asset-new <Assets/...asset> <型名 \| 元のアセットのパス>` | データアセット（ScriptableObject）を作る。元のパスを渡すとその複製 |
+| `asset-new <Assets/...asset> <型名 \| 元のアセットのパス \| shader:<シェーダー名>>` | データアセット（ScriptableObject）を作る。元のパス（`Assets/` か `Packages/`）を渡すとその複製。`shader:Universal Render Pipeline/Unlit` のようにするとマテリアル（`.mat`） |
 | `asset-set <アセット[#サブアセット]> <プロパティ> <値>` | データアセット・マテリアルの値を変える（set と同じ書き方） |
 | `asset-get <アセット> [プロパティ]` | データアセットの中身を見る |
 | `menu "<メニューのパス>"` | プロジェクトのメニューを実行する（許すメニューは `ProjectSettings/AgentKitSettings.json` の `menuPrefixes`） |
