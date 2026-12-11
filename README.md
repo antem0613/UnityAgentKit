@@ -11,7 +11,7 @@ Babel（Unity 6 の VR/PC 協力ゲーム）で使ってきたデバッグ環境
 ## 狙い
 
 1. **確かめたいことに関係の無いテストを流さない。** コンパイル → 読む → 再生しないスクショ → 関係するシナリオだけ → 広く、の順に、足りるところで止める。シナリオは名前・セクション（`名前:キー`）で絞れる。変更したファイルから候補も出せる（`run.sh --changed`）。
-2. **ユーザーがダイアログを押さなくてよい。** 未保存のシーンがあれば止めて理由を返す（`save` / `discard` を選ばせる）。ディスクで変わったシーンは自分で読み直す。ビルド一覧への追加も先にしておく。それでもダイアログで止まったら、Windows ではウィンドウを調べて、タイトルとボタンを知らせて終わる（待ち続けない）。
+2. **ユーザーがダイアログを押さなくてよい。** 未保存のシーンがあれば止めて理由を返す（`save` / `discard` を選ばせる）。ディスクで変わったシーンは自分で読み直す。ビルド一覧への追加も先にしておく。それでもダイアログで止まったら、Windows ではウィンドウを調べ、押しても何も失わないと決めてあるもの（`dialogs.json`）は押して続ける。それ以外はタイトル・ボタン・本文を知らせて終わり（待ち続けない）、エージェントが内容を見て `dialog-press` で押すか、作業が消えうるものはユーザーに聞く。
 3. **作ったものをアセットに残す。** シーン・Prefab・ScriptableObject をコマンドで直接作る・直す。コードで組み立てる「ビルダー」に頼らない。
 4. **待ちを短くする。** ブリッジの再生はドメインリロードを省く（static は `ResetPlayStatics` で戻す決まり）。
 
@@ -41,6 +41,8 @@ tools/kit.py                         運用の補助（ブランチの状態・w
 
 ## 入れる
 
+Claude Code を使うなら、キットのリポジトリで「<パス> に導入して」と頼むと、スキル [install-into-project](.claude/skills/install-into-project/SKILL.md) がプロジェクトを調べて（既存か新規か、重なるもの、入れ方）入れ、Unity でシナリオ 1 本まで確かめる。新規なら Unity のプロジェクトを作るところから。手で入れるなら:
+
 ```bash
 python /path/to/UnityAgentKit/install.py <Unity プロジェクトのパス>           # file: で参照（キットを直すとすぐ効く）
 python /path/to/UnityAgentKit/install.py <Unity プロジェクトのパス> --embed   # パッケージをプロジェクトにコピー
@@ -49,6 +51,9 @@ python /path/to/UnityAgentKit/install.py <Unity プロジェクトのパス> --e
 - `Packages/manifest.json` にパッケージを足す（`--embed` なら `Packages/` にコピー）。
 - `ProjectSettings/AgentKitSettings.json` が無ければ作る。
 - リポジトリの根の `.claude/` に、スキル・hook をコピーし、`settings.json` に hook を足す（既にあれば足さない）。
+- リポジトリの根に `.gitignore` / `.gitattributes`（無いときだけ、Unity 用）と、CLAUDE.md にキットの使い方の節を足す。
+- `--scaffold <名前>`: ゲームのコード（`Assets/Scripts/<名前>.asmdef`）とシナリオ（`Assets/Tests/Scenarios/<名前>.Scenarios.asmdef`、見本の `smoke`）の asmdef を作る（新しいプロジェクト向け）。
+- `--game <slug>`: キットを育てるゲームとして入れる（CLAUDE.md に企画書と worktree の場所、介入を記録する決まりが入る）。
 - 入れ直すと更新になる（スキルは上書き。設定はそのまま）。
 
 `file:` の参照はこのマシンのパスなので、チームで共有するなら `--embed` か、キットを git に置いて `"com.unityagentkit.bridge": "https://…/UnityAgentKit.git?path=Packages/com.unityagentkit.bridge"` にする。

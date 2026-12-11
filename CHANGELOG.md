@@ -3,6 +3,8 @@
 ## 未リリース
 
 - 記録・PR ではゲームの名前を伏せる: 企画書に `public_name`（`kit.py worktree` が `game-xxxx` を入れる）、`kit.py record` はその名前で記録を作る、`check-generic` が公開する場所すべてのゲームの名前（行とファイル名）を止める。
+- 導入スキル `.claude/skills/install-into-project`（既存・新規を問わず、調べる→決める→install.py→Unity で確かめる）。install.py に `--game`（ゲームの CLAUDE.md に企画書・worktree・介入の記録の決まり）、`--scaffold`（ゲームとシナリオの asmdef と見本シナリオ）、Unity 用の `.gitignore` / `.gitattributes`（行末は LF）、CLAUDE.md の agentkit の節。
+- unity-test: Unity のダイアログを内容に応じて押す。本文も読む（`bridge.sh dialog`）、エージェントが押す（`dialog-press`。作業が消えうるボタンは `--confirmed` が要る）、決まり（`dialogs.json`・`ProjectSettings/AgentKitDialogs.json`）に合うものは自動で押す。押したものは `Temp/EditorBridge/dialogs.log` に残る。
 - 蒸留の目安からゲームの本数の条件（2 つ目のゲームで同じ困りごと）を外した。1 本のゲームで効いたものも、汎用に書ければ蒸留してよい。
 - 運用の仕組み: docs/operations.md（ブランチ・蒸留・昇格・記録の決まり）、記録（docs/records/）とひな形（docs/templates/）、tools/kit.py、CLAUDE.md。
 - 計画（目標・ロードマップ・ゲームの企画書）をリポジトリから外し、手元（game/<slug> と private/）に置くようにした。

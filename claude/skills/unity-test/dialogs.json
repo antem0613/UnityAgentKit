@@ -1,0 +1,10 @@
+{
+  "_comment": "自動で押してよいダイアログ（キットの既定。install.py で上書きされる）。プロジェクトの分は ProjectSettings/AgentKitDialogs.json に同じ形で書く。title は完全一致、titleRegex は正規表現、textContains は本文に含む文字（省略可）。button は押すボタン。押すと作業が消えうるボタンは、ここに書いても押さない（dialogs.py の DESTRUCTIVE）。足すときは、なぜ押してよいかを why に書く。",
+  "rules": [
+    {
+      "title": "URP Material upgrade",
+      "button": "OK",
+      "why": "URP のマテリアルの変換が終わった（または要らない）ことを知らせるだけ。OK しか無い"
+    }
+  ]
+}

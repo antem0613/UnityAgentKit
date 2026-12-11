@@ -64,4 +64,14 @@
 
 ## bridge.sh の終了コード
 
-0 返事あり / 3 ダイアログで止まっている（Windows）/ 4 Unity が無い・1 分以上応答なし / 5 時間切れ（`BRIDGE_TIMEOUT`、既定 300 秒）
+0 返事あり / 3 ダイアログで止まっている（Windows。`dialog-press` で押さなかったときも）/ 4 Unity が無い・1 分以上応答なし / 5 時間切れ（`BRIDGE_TIMEOUT`、既定 300 秒）
+
+## ダイアログ（エディターに送らず、bridge.sh がその場で扱う。Windows だけ）
+
+| コマンド | 内容 |
+|---|---|
+| `dialog` | 今出ているダイアログ（タイトル・ボタン・本文）。エディターが止まっていても使える |
+| `dialog-press <ボタン> [タイトル] [--confirmed]` | そのボタンを押す（ダイアログに BN_CLICKED を送る。キー入力・マウスは使わない）。作業が消えうるボタン（Don't Save・Discard・Delete・Revert・Replace・Overwrite など）は `--confirmed` が要る |
+
+- 返事を待つ間にダイアログが出たら、`claude/skills/unity-test/dialogs.json`（キットの既定）と `ProjectSettings/AgentKitDialogs.json`（プロジェクト）の決まりに合うものは自動で押して待ち続ける（1 回のコマンドで 5 回まで。出力に `AUTO-PRESSED:`）。決まりは `{"rules": [{"title": "…", "button": "OK", "why": "…"}]}`。`titleRegex`・`textContains` も使える。作業が消えうるボタンは、決まりに書いても押さない。
+- 押したものは `Temp/EditorBridge/dialogs.log` に残る（日時・auto / agent / user-confirmed・タイトル・ボタン・本文）。
