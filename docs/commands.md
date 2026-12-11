@@ -62,6 +62,7 @@
 | `Overview x y z tx ty tz \| off` | 確認用のカメラを置く（`screenshot` で撮る） |
 | `UIClick <ボタンの文字>` | uGUI のボタンを文字で探して押す |
 | `TimeScale [値]` | 時間の進み |
+| `KeyDown <キー...>` / `KeyUp <キー...>` / `KeysRelease` | 仮のキーボードで押す・離す・全部離す（Input System があるとき。キーは `UnityEngine.InputSystem.Key` の名前） |
 
 ## bridge.sh の終了コード
 
