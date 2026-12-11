@@ -6,7 +6,7 @@ CLI のコーディングエージェント（Claude Code など）が、**ユ�
 - **ScenarioRunner**: テスト用シーンで「シナリオ」（確かめる手順）を流し、PASS / FAIL を数える。名前やセクションで絞って流せる。
 - **Claude Code 用のスキルと hook**: 変更を確かめる一番安い方法を選ぶ手順（unity-test）、アセットをコマンドで作る手順（unity-edit-assets）、.unity / .prefab の YAML の直接編集を止める hook。
 
-Babel（Unity 6 の VR/PC 協力ゲーム）で使ってきたデバッグ環境から、プロジェクトに依存しない部分を抜き出したもの。
+Unity 6 のゲーム開発で使ってきたデバッグ環境から、プロジェクトに依存しない部分を抜き出したもの。
 
 ## 狙い
 
