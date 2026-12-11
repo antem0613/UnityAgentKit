@@ -65,10 +65,10 @@ python <キット>/install.py <パス> [--game <slug>] [--scaffold <名前>] [--
 
 ## 5. Unity で確かめる
 
-Unity が開いていなければ、そのプロジェクトの版のエディターで開く（ほかのプロジェクトを開いている Unity には触らない）:
+Unity が開いていなければ、自分で起動する（install.py のあとなので、プロジェクトに `editor.sh` が入っている）:
 
 ```bash
-"<Editor>/Unity.exe" -projectPath "<パス>" &      # 裏で起動。Temp/EditorBridge/heartbeat ができるまで待つ（初回は取り込みで数分）
+bash .claude/skills/unity-test/editor.sh start          # バッチモード（画面なし）。ユーザーが画面で見たいなら --gui
 ```
 
 ライセンス・サインインの画面が出て進まないときは、ユーザーに頼む。開いたら、以降はプロジェクトのフォルダで:

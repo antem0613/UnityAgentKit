@@ -101,6 +101,52 @@ namespace UnityAgentKit.Editor
             }
         }
 
+        /// <summary>
+        /// 再生中のゲームの画面を、有効なカメラを深さの順に描いて PNG にする（バッチモードの screenshot）。
+        /// 画面に重ねる UI（Screen Space - Overlay）は、撮る間だけ一番手前のカメラの UI にして一緒に描く。
+        /// </summary>
+        static string CaptureCameras(string file, int w, int h)
+        {
+            var cams = new List<Camera>();
+            foreach (var c in Camera.allCameras) if (c.targetTexture == null) cams.Add(c);
+            if (cams.Count == 0) return "ERROR: no enabled camera to render";
+            cams.Sort((a, b) => a.depth.CompareTo(b.depth));
+            var top = cams[cams.Count - 1];
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            var overlays = new List<Canvas>();
+            foreach (var cv in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (cv.isRootCanvas && cv.renderMode == RenderMode.ScreenSpaceOverlay) overlays.Add(cv);
+            try
+            {
+                foreach (var cv in overlays)
+                {
+                    cv.renderMode = RenderMode.ScreenSpaceCamera;
+                    cv.worldCamera = top;
+                    cv.planeDistance = top.nearClipPlane + 0.01f;
+                }
+                foreach (var c in cams) c.targetTexture = rt;
+                Canvas.ForceUpdateCanvases();
+                foreach (var c in cams) c.Render();
+                var prev = RenderTexture.active;
+                RenderTexture.active = rt;
+                tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                tex.Apply();
+                RenderTexture.active = prev;
+                var dir = Path.GetDirectoryName(Path.GetFullPath(file));
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                File.WriteAllBytes(file, tex.EncodeToPNG());
+                return $"wrote {file} ({w}x{h}, {cams.Count} camera(s), {overlays.Count} overlay canvas(es))";
+            }
+            finally
+            {
+                foreach (var c in cams) if (c != null) { c.targetTexture = null; c.ResetAspect(); }
+                foreach (var cv in overlays) if (cv != null) { cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.worldCamera = null; }
+                Object.DestroyImmediate(rt);
+                Object.DestroyImmediate(tex);
+            }
+        }
+
         static string Where(List<string> args)
         {
             if (args.Count == 0) return "ERROR: where <name>";
