@@ -33,7 +33,7 @@ namespace UnityAgentKit.Editor
     /// </summary>
     public static partial class EditorBridge
     {
-        static readonly string[] k_EditCommands = { "scene-new", "prefab-new", "add", "set", "remove", "component", "get", "asset-new", "asset-set", "asset-get" };
+        static readonly string[] k_EditCommands = { "scene-new", "prefab-new", "add", "set", "remove", "component", "get", "asset-new", "asset-set", "asset-get", "tile-set", "tile-rows", "tile-get" };
 
         static bool TryExecuteEdit(string command, List<string> args, out string result)
         {
@@ -52,6 +52,7 @@ namespace UnityAgentKit.Editor
                     "component" => WithTarget(args, 3, "component <target> <path> <Type> [remove]", true, ComponentCmd),
                     "get" => WithTarget(args, 1, "get <target> [path] [Component] [property]", false, Get),
                     "asset-new" => AssetNew(args),
+                    "tile-set" or "tile-rows" or "tile-get" => TileCommand(command, args),
                     "asset-set" => AssetSet(args),
                     "asset-get" => AssetGet(args),
                     _ => null,
@@ -383,15 +384,24 @@ namespace UnityAgentKit.Editor
 
         // ---------------- assets (ScriptableObject, Material, ...) ----------------
 
-        /// <summary>asset-new &lt;Assets/...asset&gt; &lt;ScriptableObject の型 | 複製する元のアセット&gt;</summary>
+        /// <summary>asset-new &lt;Assets/...asset&gt; &lt;ScriptableObject の型 | 複製する元のアセット（Assets/ か Packages/）| shader:&lt;シェーダー名&gt;（マテリアル）&gt;</summary>
         static string AssetNew(List<string> args)
         {
-            if (args.Count < 2) throw new EditException("usage: asset-new <Assets/...asset> <ScriptableObject type | source asset to copy>");
+            if (args.Count < 2) throw new EditException("usage: asset-new <Assets/...asset> <ScriptableObject type | source asset to copy (Assets/ or Packages/) | shader:<name> for a material>");
             var path = args[0];
             if (!path.StartsWith("Assets/")) throw new EditException($"path must start with Assets/: {path}");
             if (File.Exists(path)) throw new EditException($"already exists: {path}");
             EnsureFolder(Path.GetDirectoryName(path).Replace('\\', '/'));
-            if (args[1].StartsWith("Assets/"))
+            if (args[1].StartsWith("shader:"))
+            {
+                var name = string.Join(" ", args.Skip(1)).Substring("shader:".Length);
+                var shader = Shader.Find(name);
+                if (shader == null) throw new EditException($"shader not found: {name}");
+                AssetDatabase.CreateAsset(new Material(shader), path);
+                AssetDatabase.SaveAssets();
+                return $"created Material {path} ({shader.name})";
+            }
+            if (args[1].StartsWith("Assets/") || args[1].StartsWith("Packages/"))
             {
                 if (AssetDatabase.LoadMainAssetAtPath(args[1]) == null) throw new EditException($"asset not found: {args[1]}");
                 if (!AssetDatabase.CopyAsset(args[1], path)) throw new EditException($"could not copy {args[1]} to {path}");
@@ -423,7 +433,18 @@ namespace UnityAgentKit.Editor
         /// <summary>asset-set &lt;asset&gt; &lt;property&gt; &lt;value&gt;（配列に足すときは items[+]）</summary>
         static string AssetSet(List<string> args)
         {
-            if (args.Count < 3) throw new EditException("usage: asset-set <Assets/...> <property> <value>");
+            if (args.Count < 3) throw new EditException("usage: asset-set <Assets/...> <property | importer.<property>> <value>");
+            if (args[1].StartsWith("importer."))
+            {
+                // 取り込みの設定（TextureImporter など）を変えて、取り込み直す
+                var importer = ImporterFor(args[0]);
+                var iso = new SerializedObject(importer);
+                var ivalue = string.Join(" ", args.Skip(2));
+                SetValue(PropertyForWrite(iso, args[1].Substring("importer.".Length)), ivalue, null);
+                iso.ApplyModifiedPropertiesWithoutUndo();
+                importer.SaveAndReimport();
+                return $"set {args[0]} {args[1]} = {ivalue} (reimported)";
+            }
             var obj = LoadAssetForEdit(args[0]);
             var so = new SerializedObject(obj);
             var value = string.Join(" ", args.Skip(2));
@@ -436,11 +457,25 @@ namespace UnityAgentKit.Editor
 
         static string AssetGet(List<string> args)
         {
-            if (args.Count < 1) throw new EditException("usage: asset-get <Assets/...> [property]");
+            if (args.Count < 1) throw new EditException("usage: asset-get <Assets/...> [property | importer | importer.<property>]");
+            if (args.Count > 1 && (args[1] == "importer" || args[1].StartsWith("importer.")))
+            {
+                var importer = ImporterFor(args[0]);
+                var iso = new SerializedObject(importer);
+                if (args[1] == "importer") return $"{importer.GetType().Name} {args[0]}\n" + Dump(iso);
+                return $"{args[1]} = {ValueString(FindProperty(iso, args[1].Substring("importer.".Length)))}";
+            }
             var obj = LoadAssetForEdit(args[0]);
             var so = new SerializedObject(obj);
             if (args.Count > 1) return $"{args[1]} = {ValueString(FindProperty(so, args[1]))}";
             return $"{obj.GetType().Name} {obj.name}\n" + Dump(so);
+        }
+
+        static AssetImporter ImporterFor(string path)
+        {
+            var importer = AssetImporter.GetAtPath(path);
+            if (importer == null) throw new EditException($"no importer for {path}");
+            return importer;
         }
 
         static void Tree(EditTarget target, Transform t, int depth, int max, StringBuilder sb)
@@ -514,6 +549,30 @@ namespace UnityAgentKit.Editor
 
         static void SetValue(SerializedProperty p, string v, EditTarget target)
         {
+            // 配列・リストは「a,b,c」で中身ごと入れ替える（要素が数・文字・参照などの 1 つの値のとき）。空の [] で空にする
+            if (p.isArray && p.propertyType != SerializedPropertyType.String)
+            {
+                var items = v.Trim() == "[]" ? new string[0] : v.Split(',').Select(x => x.Trim()).ToArray();
+                if (items.Length > 0)
+                {
+                    // 値にカンマを含む型（ベクトル・色など）は、まとめて渡せない
+                    if (p.arraySize == 0) p.arraySize = 1;
+                    var t0 = p.GetArrayElementAtIndex(0).propertyType;
+                    if (t0 is SerializedPropertyType.Vector2 or SerializedPropertyType.Vector3 or SerializedPropertyType.Vector4
+                        or SerializedPropertyType.Vector2Int or SerializedPropertyType.Vector3Int or SerializedPropertyType.Color
+                        or SerializedPropertyType.Quaternion or SerializedPropertyType.Rect or SerializedPropertyType.Bounds)
+                        throw new EditException($"{p.propertyPath}: elements are {t0}; set {p.propertyPath}.Array.size and then each {p.propertyPath}.Array.data[i]");
+                }
+                p.arraySize = items.Length;
+                for (int i = 0; i < items.Length; i++)
+                {
+                    var e = p.GetArrayElementAtIndex(i);
+                    if (e.propertyType == SerializedPropertyType.Generic)
+                        throw new EditException($"{p.propertyPath}: elements are {e.type}; set their fields ({p.propertyPath}.Array.data[{i}].<field>)");
+                    SetValue(e, items[i], target);
+                }
+                return;
+            }
             switch (p.propertyType)
             {
                 case SerializedPropertyType.Integer:

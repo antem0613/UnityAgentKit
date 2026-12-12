@@ -5,19 +5,36 @@ description: 開いている Unity エディターで、コードや Prefab・�
 
 # 変更を確かめる
 
-動作の確認は、ユーザーが開いたままにしている Unity エディターを EditorBridge（UnityAgentKit パッケージ）経由で操作して行う。batchmode で別の Unity を起動しない（同じプロジェクトを 2 つの Unity で開けない）。
+動作の確認は、開いている Unity エディター（ユーザーの画面のエディターか、自分で起動したバッチモードのエディター）を EditorBridge（UnityAgentKit パッケージ）経由で操作して行う。コマンドを 1 回流して終わる `-batchmode -quit` の Unity は使わない（同じプロジェクトを 2 つの Unity で開けず、起動のたびに数十秒かかる）。
 
 ```bash
 B=.claude/skills/unity-test/bridge.sh     # 1 コマンドずつ送る
 R=.claude/skills/unity-test/run.sh        # シナリオを流す
+E=.claude/skills/unity-test/editor.sh     # エディターを起動する・止める
 ```
+
+## エディターが動いていないとき
+
+`bash $B status` が `NO UNITY`（終了コード 4）なら、自分で起動する:
+
+```bash
+bash $E start          # バッチモード（画面なし）で起動し、ブリッジがつながるまで待つ。既定
+bash $E start --gui    # 画面のあるエディター（ユーザーが見る・触るときだけ）
+bash $E stop           # 閉じる（未保存のシーンがあれば止まる。save / discard を先に）
+```
+
+- バッチモードでも、ブリッジのコマンド・再生・シナリオ・スクショ（再生中の `screenshot` も、再生しない `shot` も）は同じに使える。ダイアログは出ない（Unity が既定のボタンを選ぶ）。
+- Windows で Python などから `bridge.sh` を呼ぶときは、`bash` ではなく Git の bash をフルパスで呼ぶ（`subprocess.run(['bash', …])` は WSL の bash を拾い、何もせずに終わる）。
+- 起動したばかりのバッチモードのエディターは、シーンを開いていない。`run.sh` は自分で開く。編集するなら先に `bash $B open <シーン>`。
+- ユーザーが画面のエディターで同じプロジェクトを開いているなら、バッチモードは起動できない（同じプロジェクトを 2 つの Unity で開けない）。そのまま画面のエディターを使う。
+- バッチモードのログは `Logs/AgentKit-Editor.log`。
 
 パスは Unity プロジェクトのあるリポジトリの根から。Unity プロジェクトがサブフォルダにあっても、スクリプトが自分で探す（見つからなければ `UNITY_PROJECT=<パス>` を付ける）。
 
 ## まず知っておくこと: 再生とリロードは高い
 
 - コードを変えると、コンパイルのあとにドメインリロードが走る。ブリッジの `play` は再生のときのリロードを省く（その再生だけ。下の「static」）。
-- Unity は、リロードのたびに文字表示のフォント（DontSave の FontAsset・Material・Atlas）を溜める（Unity の不具合）。開いたまま何百回もリロードすると、1 回が 1 分を超える。`run.sh` は直前のリロードが 20 秒を超えると警告を出す。そのときはユーザーに Unity の再起動を勧める（自分では再起動しない。溜まり具合は `bash $B memory FontAsset`）。
+- Unity は、リロードのたびに文字表示のフォント（DontSave の FontAsset・Material・Atlas）を溜める（Unity の不具合）。開いたまま何百回もリロードすると、1 回が 1 分を超える。`run.sh` は直前のリロードが 20 秒を超えると警告を出す。そのときは、自分で起動したバッチモードのエディター（`bash $B status` の `batchmode: True`）なら `bash $E stop` と `bash $E start` で自分で再起動する。画面のエディター（ユーザーのもの）ならユーザーに再起動を勧める（溜まり具合は `bash $B memory FontAsset`）。
 - だから一番効くのは**リロードと再生の回数を減らすこと**。
   - 「少し直す → 流す」を細かく繰り返さない。ひと続きの変更を終えてから、まとめて 1 回流す。
   - 同じシーンで流すシナリオは、1 回の `run.sh` に並べる（`run.sh <シーン> a b c`）。
@@ -45,7 +62,7 @@ R=.claude/skills/unity-test/run.sh        # シナリオを流す
    bash $B shot <png> x y z  tx ty tz [fov] [w] [h]         # (x,y,z) から (tx,ty,tz) を見る
    bash $B shot-prefab Assets/.../X.prefab <png> [yaw] [pitch]   # Prefab だけ。yaw 0 は -Z 側から
    ```
-   何方向かから撮る（yaw を 35 / 145 / 215 / 325 などに変える）。png は Read で見る。png は一時フォルダ（スクラッチパッド）に置く。再生すると付く見た目（実行時のマテリアル・後処理）を確かめたいときだけ、再生して `screenshot` を使う。
+   何方向かから撮る（yaw を 35 / 145 / 215 / 325 などに変える）。png は Read で見る。png は一時フォルダ（スクラッチパッド）に置く。再生すると付く見た目（実行時のマテリアル・後処理）を確かめたいときだけ、再生して `screenshot` を使う。ビルドで見た目が変わらないかは、Development ビルドを `Game.exe -autoshot <png の絶対パス> [-autodelay 秒]` で起動して撮る（書いたら終わる。撮る前の状態は `DevAutoShot.BeforeShot` でゲームが作る）。
 
 4. **動かす**（再生する）
    動き・判定は、その変更を確かめるシナリオだけを流す（下の「シナリオを選ぶ」）。
@@ -105,7 +122,8 @@ public class DoorScenarios : ScenarioSuite
 
 - 1 つのシナリオで確かめるのは、1 つの対象・1 つの機能だけ。既存の束に足さない。
 - 説明の末尾に流すシーンを `（T02）` のように書く。
-- 決まった状態から始め、前のシナリオが残した状態に頼らない。後片付けは `Cleanup()` か `ScenarioRunner.AfterEachScenario`。
+- 決まった状態から始め、前のシナリオが残した状態に頼らない。後片付けは `Cleanup()` か `ScenarioRunner.AfterEachScenario`。シナリオは同じ再生の中で続けて流れるので、ゲームに「最初からやり直す」（シーンを読み直さないもの）を作って、シナリオの頭で呼ぶとよい。
+- 操作は、ゲームのメソッドを呼ぶより、入力を流し込むほうが本物に近い（Input System のとき）: `AgentInput.Down(Key.D)` / `Up` / `yield return AgentInput.Hold(Key.Space, 0.3f)` / `Tap(Key.E)` / `Stick(v)` / `Press(GamepadButton.South)`。シナリオのあとは ScenarioRunner が全部離す。バッチモードではフレームがとても速いので、長さが効く操作（ジャンプの高さなど）はフレーム数でなく `Hold(キー, 秒)` で書く。
 - 決め打ちの `WaitForSeconds` より、`WaitUntil(条件, タイムアウト)` / `Expect(…)` で待つ。`Check` の文には数値を入れる（落ちたときに読める）。
 - テスト用のコード（シナリオ・フック）は、テスト用の asmdef か `#if UNITY_EDITOR || DEVELOPMENT_BUILD` に入れ、製品に入れない。
 - シーンの既定（`sceneScenarios`）には、ユーザーに頼まれない限り入れない（名前を指定すれば流れる）。
@@ -169,11 +187,27 @@ python .claude/skills/unity-test/lint.py
 | コード | 意味 | すること |
 |---|---|---|
 | 0 | 返事あり | 返事を読む（`ERROR:` で始まれば失敗） |
-| 3 | `BLOCKED:` Unity がダイアログで止まっている（Windows だけ分かる） | ダイアログのタイトルとボタンをそのままユーザーに伝え、押してもらう。自分では押さない・キー入力しない。押してもらったら同じコマンドをやり直す |
+| 3 | `BLOCKED:` Unity がダイアログで止まっている（Windows だけ分かる） | 下の「ダイアログで止まったら」に従う |
 | 4 | Unity が無い、または 1 分以上「応答なし」 | ユーザーに状況を伝える。応答なしが続くなら再起動を勧める |
 | 5 | 時間切れ（`BRIDGE_TIMEOUT` 秒、既定 300） | 表示されたウィンドウの一覧を添えてユーザーに伝える（Windows 以外では、ダイアログで止まっていてもここになる） |
 
 コンパイル・リロード中の進捗表示（「Hold on」「Running managed callbacks」）は `busy:` として待ち続ける。
+
+### ダイアログで止まったら
+
+返事を待つ間に出たダイアログのうち、自動で押してよいと決めてあるもの（キットの `dialogs.json` と `ProjectSettings/AgentKitDialogs.json`）は、bridge.sh が押して待ち続ける（出力に `AUTO-PRESSED:`）。それ以外は `BLOCKED:` で止まり、タイトル・ボタン・本文（`text:`）を返す。
+
+1. 本文を読み、押すと何が起きるかを判断する。
+2. **押しても何も失わない**（知らせるだけの OK、閉じるだけ、取り込み・変換を進める）なら、自分で押して同じコマンドをやり直す:
+   ```bash
+   bash $B dialog-press "<ボタン>" "<タイトル>"
+   ```
+3. **作業や変更が消えうる選択**（保存しない・破棄・削除・元に戻す・上書き）、**どれを選ぶべきか判断がつかない**、**プロジェクトの設定を大きく変える**（API の更新・パッケージの変更・Safe Mode）ものは、内容をそのままユーザーに伝えて決めてもらう。了解を得たら `--confirmed` を付けて押す（付けないと、消えうるボタンは押さない）。
+4. 同じダイアログが繰り返し出るなら（毎回押しても困らないと分かったら）、`ProjectSettings/AgentKitDialogs.json` に決まりを足す（`title`・`button`・`why`）。どのプロジェクトでも同じなら、キットの `dialogs.json` に足す候補として記録に書く。
+
+- 今出ているダイアログを見るだけなら `bash $B dialog`（エディターが止まっていても使える）。
+- キー入力やマウスでは押さない（`dialog-press` はダイアログにだけ届く）。
+- 押したものは `Temp/EditorBridge/dialogs.log` に残る（自動・agent・user-confirmed）。キットを育てるゲームなら、自分で押したものも「介入と困りごと」に書く（ユーザーを呼ばずに済んだ数も成果）。
 
 ### ダイアログを出さないための決まり
 

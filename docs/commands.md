@@ -14,6 +14,7 @@
 | コマンド | 再生中 | 内容 |
 |---|---|---|
 | `ping` / `status` / `help` | 可 | 生きているか・状態（再生・コンパイル・エラー・開いているシーン・未保存か） |
+| `quit` | 不可 | エディターを閉じる（未保存のシーンがあれば止めて理由を返す）。`editor.sh stop` が使う |
 | `refresh` | 可 | 変更を取り込む（コンパイルが始まる） |
 | `reimport <asset...>` | 不可 | 取り込み直す |
 | `menu "<メニュー>"` | 不可 | `menuPrefixes` の頭で始まるメニューだけ |
@@ -22,7 +23,7 @@
 | `save` / `discard` | 不可 | 開いているシーンを保存 / 未保存の変更を捨てる（`Temp/EditorBridge/backup` に残す） |
 | `play [scene] [reload]` | — | 再生する。ドメインリロードは省く（`reload` を付けるとする）。シーンをビルド一覧に足す |
 | `stop` | 可 | 止める |
-| `screenshot <png>` | 再生中だけ | ゲームの画面 |
+| `screenshot <png> [w h]` | 再生中だけ | ゲームの画面。バッチモードでは Game ビューが無いので、有効なカメラを直に描く（画面に重ねる UI も一緒に。既定 1600x900） |
 | `shot <png> x y z tx ty tz [fov] [w] [h]` | 可（編集中に使う） | 一時的なカメラで (x,y,z) から (tx,ty,tz) を描く。シーンは変えない |
 | `shot-prefab <prefab> <png> [yaw] [pitch]` | 可（編集中に使う） | Prefab だけを描く（yaw 0 は -Z 側から） |
 | `where <name>` | 可 | 名前を含むオブジェクトの位置と外形 |
@@ -39,13 +40,16 @@
 | `scene-new <path>` | 空のシーンを作って開く |
 | `prefab-new <path> [元の Prefab] [variant=1]` | 空の Prefab・複製・バリアント |
 | `add <target> <prefab \| empty[:名前] \| primitive:Cube> [parent= name= pos= rot= scale= world=1]` | 置く |
-| `set <target> <path> <Component> <property> <value>` | 値を変える（`items[+]` で配列の末尾に足す） |
+| `set <target> <path> <Component> <property> <value>` | 値を変える（`items[+]` で配列の末尾に足す。配列に `a, b, c` で中身ごと、`[]` で空に） |
 | `component <target> <path> <Type> [remove]` | コンポーネントを足す・外す |
 | `remove <target> <path>` | 消す |
 | `get <target> [path] [Component] [property]` | 中身を見る |
-| `asset-new <path> <型名 \| 元のアセット>` | ScriptableObject を作る・複製する |
-| `asset-set <asset[#sub]> <property> <value>` | アセットの値を変える |
-| `asset-get <asset> [property]` | アセットの中身を見る |
+| `asset-new <path> <型名 \| 元のアセット \| shader:<シェーダー名>>` | ScriptableObject を作る・アセットを複製する（元は `Assets/` か `Packages/`）・マテリアルを作る |
+| `asset-set <asset[#sub]> <property \| importer.<property>> <value>` | アセットの値を変える。`importer.` で取り込みの設定（TextureImporter など）を変えて取り込み直す |
+| `asset-get <asset> [property \| importer \| importer.<property>]` | アセットの中身・取り込みの設定を見る |
+| `tile-set <target> <Tilemap のパス> <タイル \| null> <x,y> [x2,y2]` | 1 マスか矩形にタイルを置く・消す（Tilemap モジュールがあるとき） |
+| `tile-rows <target> <パス> <左上 x,y> <凡例 c=タイル;...> <行...>` | 文字の地図で塗る（行は上から、`.` は消す、`_` はそのまま） |
+| `tile-get <target> <パス> [凡例]` | 置いてあるタイルを文字の地図で見る |
 
 値の書き方は unity-edit-assets スキルの「set の値」。
 
@@ -61,7 +65,22 @@
 | `Overview x y z tx ty tz \| off` | 確認用のカメラを置く（`screenshot` で撮る） |
 | `UIClick <ボタンの文字>` | uGUI のボタンを文字で探して押す |
 | `TimeScale [値]` | 時間の進み |
+| `KeyDown <キー...>` / `KeyUp <キー...>` / `KeysRelease` | 仮のキーボードで押す・離す・全部離す（Input System があるとき。キーは `UnityEngine.InputSystem.Key` の名前） |
 
 ## bridge.sh の終了コード
 
-0 返事あり / 3 ダイアログで止まっている（Windows）/ 4 Unity が無い・1 分以上応答なし / 5 時間切れ（`BRIDGE_TIMEOUT`、既定 300 秒）
+0 返事あり / 3 ダイアログで止まっている（Windows。`dialog-press` で押さなかったときも）/ 4 Unity が無い・1 分以上応答なし / 5 時間切れ（`BRIDGE_TIMEOUT`、既定 300 秒）
+
+## ダイアログ（エディターに送らず、bridge.sh がその場で扱う。Windows だけ）
+
+| コマンド | 内容 |
+|---|---|
+| `dialog` | 今出ているダイアログ（タイトル・ボタン・本文）。エディターが止まっていても使える |
+| `dialog-press <ボタン> [タイトル] [--confirmed]` | そのボタンを押す（ダイアログに BN_CLICKED を送る。キー入力・マウスは使わない）。作業が消えうるボタン（Don't Save・Discard・Delete・Revert・Replace・Overwrite など）は `--confirmed` が要る |
+
+- 返事を待つ間にダイアログが出たら、`claude/skills/unity-test/dialogs.json`（キットの既定）と `ProjectSettings/AgentKitDialogs.json`（プロジェクト）の決まりに合うものは自動で押して待ち続ける（1 回のコマンドで 5 回まで。出力に `AUTO-PRESSED:`）。決まりは `{"rules": [{"title": "…", "button": "OK", "why": "…"}]}`。`titleRegex`・`textContains` も使える。作業が消えうるボタンは、決まりに書いても押さない。
+- 押したものは `Temp/EditorBridge/dialogs.log` に残る（日時・auto / agent / user-confirmed・タイトル・ボタン・本文）。
+
+## エディターの起動・停止（editor.sh）
+
+`bash .claude/skills/unity-test/editor.sh start [--gui] | stop | status`。`start` は既定でバッチモード（`-batchmode`。画面なし）で起動し、ブリッジがつながるまで待つ。版は `ProjectSettings/ProjectVersion.txt`、場所は `UNITY_EDITOR` → Unity Hub の置き場 → 既定の置き場。ログは `Logs/AgentKit-Editor.log`。`status` の返事に `batchmode: True/False` が入る。

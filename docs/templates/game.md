@@ -1,6 +1,7 @@
 ---
 slug: {slug}
 title: {title}
+public_name: {public_name}   # 公開するときの名前（記録のファイル名・game 欄・PR で使う。ゲームの名前を伏せる）
 mode: ai-driven        # ai-driven（AI 完全駆動） | co-op（ユーザーと一緒に）
 genre: 
 status: planned        # planned | active | paused | done

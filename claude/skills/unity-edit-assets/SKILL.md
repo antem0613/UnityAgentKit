@@ -36,9 +36,12 @@ bash $B help
 | `remove <target> <パス>` | オブジェクトを消す |
 | `get <target> [パス] [コンポーネント] [プロパティ]` | 中身を見る（パスなしで階層、パスだけで Transform とコンポーネント一覧） |
 | `open <シーン>` / `save` / `discard` | シーンを開く・保存・未保存の変更を捨てる |
-| `asset-new <Assets/...asset> <型名 \| 元のアセットのパス>` | データアセット（ScriptableObject）を作る。元のパスを渡すとその複製 |
-| `asset-set <アセット[#サブアセット]> <プロパティ> <値>` | データアセット・マテリアルの値を変える（set と同じ書き方） |
-| `asset-get <アセット> [プロパティ]` | データアセットの中身を見る |
+| `asset-new <Assets/...asset> <型名 \| 元のアセットのパス \| shader:<シェーダー名>>` | データアセット（ScriptableObject）を作る。元のパス（`Assets/` か `Packages/`）を渡すとその複製。`shader:Universal Render Pipeline/Unlit` のようにするとマテリアル（`.mat`） |
+| `asset-set <アセット[#サブアセット]> <プロパティ> <値>` | データアセット・マテリアルの値を変える（set と同じ書き方）。`importer.<プロパティ>` で取り込みの設定を変えて取り込み直す（例: `asset-set Assets/Art/A.png importer.spriteMode 1` で Sprite を Single に） |
+| `asset-get <アセット> [プロパティ \| importer]` | データアセットの中身・取り込みの設定を見る |
+| `tile-set <target> <Tilemap のパス> <タイル \| null> <x,y> [x2,y2]` | 1 マスか矩形にタイルを置く・消す |
+| `tile-rows <target> <パス> <左上 x,y> <凡例 c=タイル;...> <行...>` | 文字の地図で塗る（行は上から 1 行ずつ y が下がる。`.` は消す、`_` はそのまま。空白は引数の頭で落ちるので使わない） |
+| `tile-get <target> <パス> [凡例]` | 置いてあるタイルを文字の地図で見る |
 | `menu "<メニューのパス>"` | プロジェクトのメニューを実行する（許すメニューは `ProjectSettings/AgentKitSettings.json` の `menuPrefixes`） |
 
 ### パス
@@ -51,7 +54,7 @@ bash $B help
 - Transform: `position` `euler` `rotation` `scale`（ローカル）、`worldposition` `worldeuler`、`parent <パス>`、`sibling <番号>`
 - GameObject: `active` `name` `tag` `layer`（名前か番号）
 - それ以外はシリアライズされたフィールド名。`m_` は省ける（`mass` → `m_Mass`）。Inspector の表示名ではなく、フィールドの名前を使う。分からなければ `get <target> <パス> <コンポーネント>` で一覧を見る。
-- 配列の末尾に足すときは `items[+]`（長さを 1 増やして、最後の要素に値を入れる）。`items.Array.data[2]` で途中の要素。
+- 配列の末尾に足すときは `items[+]`（長さを 1 増やして、最後の要素に値を入れる）。`items.Array.data[2]` で途中の要素。`a, b, c` を渡すと中身ごと入れ替え、`[]` で空にする（要素が 1 つの値のとき。ベクトル・色は要素ごとに）。
 - 書き方: 数・`true/false`・列挙は名前か番号・色は `#RRGGBB(AA)` か `r,g,b[,a]`（正確な値は後者）・ベクトルは `x,y,z`・配列の長さは `<field>.Array.size`・参照は `null` / `Assets/...` のパス（サブアセットは `#名前`）/ `path:<同じシーンか Prefab の中のパス>`
 
 ## 手順

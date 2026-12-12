@@ -30,5 +30,5 @@
 - `docs/operations.md` 運用、`docs/records/` スキル・ツールの記録（蒸留済み）、`docs/templates/` ひな形
 - 計画（目標・ロードマップ・ゲームの企画書）は公開しない: 企画書は各 `game/<slug>` の `docs/games/<slug>.md`、全体の計画は `private/`（.gitignore）。develop・distill・main に入れない
 - `tools/kit.py` 運用の補助、`tools/check_compile.py` Unity なしのコンパイル
-- `.claude/skills/` このリポジトリで使うスキル（distill-game-branch）。`claude/skills/` はゲームに入れるスキルで別物
+- `.claude/skills/` このリポジトリで使うスキル（distill-game-branch、install-into-project）。`claude/skills/` はゲームに入れるスキルで別物
 - `.githooks/pre-push` game/* の push を止める

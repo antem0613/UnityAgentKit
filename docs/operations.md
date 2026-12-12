@@ -98,10 +98,12 @@ python ..\UnityAgentKit-worktrees\my-game\install.py F:\Games\MyGame --game my-g
 
 ### 蒸留の目安
 
-- 2 つ目のゲームで同じ困りごとが出た（いちばん強い根拠）。
+ゲームの本数は問わない。1 本のゲームで効いたものでも、次を満たせば蒸留してよい。
+
+- 使った結果が記録の「運用した結果」にある（効いた、と書ける）。
 - ゲームの名前・型・シーン名を知らずに書ける。
 - 既定の動きを変えるなら、`AgentKitSettings` で戻せる。
-- 1 つのゲームでしか試していないものは、蒸留してよいが記録に「1 本だけで確認」と書く。
+- 記録の「確かめたゲーム」に、どのゲームで確かめたかを書く（ほかのゲームで使ったら、蒸留したあとでも結果を足す）。
 
 ### `main` へ上げる条件
 
@@ -119,6 +121,7 @@ python ..\UnityAgentKit-worktrees\my-game\install.py F:\Games\MyGame --game my-g
 ## 記録の書き方
 
 - 1 つのスキル・ツール・変更のまとまりに 1 ファイル。`docs/records/<YYYYMMDD>-<game>-<topic>.md`（ゲームのブランチで別々に作っても名前がぶつからない）。
+- `<game>` と `game:` 欄には、企画書の `public_name`（公開するときの名前。`kit.py worktree` が `game-xxxx` を入れる）を使う。ゲームの本当の名前は、記録・コミットのメッセージ・PR に書かない（`kit.py check-generic` が止める）。
 - ひな形は [templates/record.md](templates/record.md)。`tools/kit.py record` が作る。
 - 状態（`status`）:
 

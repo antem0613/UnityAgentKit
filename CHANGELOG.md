@@ -2,6 +2,18 @@
 
 ## 未リリース
 
+- 入力を流し込む `AgentInput`（Input System があるとき）: 仮のキーボード・ゲームパッドで押す・離す・押し続ける。フック `KeyDown` / `KeyUp` / `KeysRelease`。バッチモードのエディターでも Game ビューのフォーカスなしで届く。シナリオのあとは ScenarioRunner が全部離す。
+- `asset-new`: `shader:<シェーダー名>` でマテリアルを作る。複製の元に `Packages/` のアセットも使える。
+- Tilemap のコマンド: `tile-set`（1 マス・矩形）、`tile-rows`（文字の地図で塗る）、`tile-get`（文字の地図で見る）。
+- `asset-set` / `asset-get` の `importer.<プロパティ>`: 取り込みの設定（TextureImporter など）を見る・変えて取り込み直す。
+- `set` / `asset-set` で配列に `a, b, c` を渡すと中身ごと入れ替える（`[]` で空に。要素がベクトル・色のときは要素ごとに）。
+- バッチモードのエディター: `editor.sh start | stop | status` でエージェントが Unity を起動・停止する（既定は画面なし）。ブリッジに `quit`、`status` に `batchmode`。バッチモードでも再生中の `screenshot` が撮れる（カメラを直に描く）。
+- Development ビルドの `-autoshot <png> [-autodelay 秒]`: 起動して画面を書いて終わる（`DevAutoShot.BeforeShot` で撮る前の状態を作る）。
+- バッチモードの `screenshot`: 画面に重ねる UI を、2D のスプライトより手前に描く。
+- 記録・PR ではゲームの名前を伏せる: 企画書に `public_name`（`kit.py worktree` が `game-xxxx` を入れる）、`kit.py record` はその名前で記録を作る、`check-generic` が公開する場所すべてのゲームの名前（行とファイル名）を止める。
+- 導入スキル `.claude/skills/install-into-project`（既存・新規を問わず、調べる→決める→install.py→Unity で確かめる）。install.py に `--game`（ゲームの CLAUDE.md に企画書・worktree・介入の記録の決まり）、`--scaffold`（ゲームとシナリオの asmdef と見本シナリオ）、Unity 用の `.gitignore` / `.gitattributes`（行末は LF）、CLAUDE.md の agentkit の節。
+- unity-test: Unity のダイアログを内容に応じて押す。本文も読む（`bridge.sh dialog`）、エージェントが押す（`dialog-press`。作業が消えうるボタンは `--confirmed` が要る）、決まり（`dialogs.json`・`ProjectSettings/AgentKitDialogs.json`）に合うものは自動で押す。押したものは `Temp/EditorBridge/dialogs.log` に残る。
+- 蒸留の目安からゲームの本数の条件（2 つ目のゲームで同じ困りごと）を外した。1 本のゲームで効いたものも、汎用に書ければ蒸留してよい。
 - 運用の仕組み: docs/operations.md（ブランチ・蒸留・昇格・記録の決まり）、記録（docs/records/）とひな形（docs/templates/）、tools/kit.py、CLAUDE.md。
 - 計画（目標・ロードマップ・ゲームの企画書）をリポジトリから外し、手元（game/<slug> と private/）に置くようにした。
 - ライセンスを MIT にした（LICENSE、パッケージの LICENSE.md と package.json）。

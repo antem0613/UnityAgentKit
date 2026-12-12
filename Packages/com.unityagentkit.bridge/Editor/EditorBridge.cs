@@ -188,6 +188,17 @@ namespace UnityAgentKit.Editor
                 case "ping":
                     return "pong";
 
+                case "quit":
+                    {
+                        // エディターを閉じる（バッチモードで起動したものを止めるとき。画面のエディターでも効く）。
+                        // 未保存のシーンがあれば止めて理由を返す（save / discard を先に）。返事を書いてから次のフレームで終わる。
+                        if (EditorApplication.isPlaying) return "ERROR: stop play mode first";
+                        var dirty = DirtyScenes();
+                        if (dirty.Count > 0) return $"ERROR: unsaved scenes: {string.Join(", ", dirty)} (save or discard first)";
+                        EditorApplication.delayCall += () => EditorApplication.Exit(0);
+                        return Application.isBatchMode ? "quitting (batchmode)" : "quitting";
+                    }
+
                 case "refresh":
                     AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
                     return "refreshed (compile may follow)";
@@ -259,6 +270,8 @@ namespace UnityAgentKit.Editor
                     {
                         if (!EditorApplication.isPlaying) return "ERROR: screenshot needs play mode";
                         var file = args.Count > 0 ? args[0] : Path.Combine(s_Dir, "screenshot.png");
+                        // バッチモードには Game ビューが無く、ScreenCapture は何も書かない。カメラを直に描く
+                        if (Application.isBatchMode) return CaptureCameras(file, (int)F(args, 1, 1600), (int)F(args, 2, 900));
                         ScreenCapture.CaptureScreenshot(file);
                         return $"screenshot requested: {file} (written at end of next frame)";
                     }
@@ -293,6 +306,7 @@ namespace UnityAgentKit.Editor
                 case "status":
                     {
                         var sb = new StringBuilder();
+                        sb.AppendLine($"batchmode: {Application.isBatchMode}");
                         for (int i = 0; i < EditorSceneManager.sceneCount; i++)
                         {
                             var s = EditorSceneManager.GetSceneAt(i);
@@ -337,9 +351,9 @@ namespace UnityAgentKit.Editor
 
         const string Help =
             "commands:\n" +
-            "  ping | status | help | refresh | reimport <asset...> | menu \"<allowed prefix>/...\"\n" +
+            "  ping | status | help | quit | refresh | reimport <asset...> | menu \"<allowed prefix>/...\"\n" +
             "  open <scene> | reload <scene> | save | discard | play [scene] [reload] | stop   (play skips the domain reload unless 'reload')\n" +
-            "  screenshot <png> (play) | shot ... | shot-prefab ... | where <name> | logs [keep] | clear-logs\n" +
+            "  screenshot <png> [w h] (play; batchmode renders the cameras directly) | shot ... | shot-prefab ... | where <name> | logs [keep] | clear-logs\n" +
             "  hook <name> [args...] (play; public static string Name(string[] args) in a [BridgeHooks] class)\n" +
             "  scene-new <path> | add <target> <prefab|empty> [key=value...] | set <target> <path> <Component> <property> <value>\n" +
             "  remove <target> <path> | component <target> <path> <Type> [remove] | get <target> [path] [Component] [property]\n" +
