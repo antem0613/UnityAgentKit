@@ -2,6 +2,11 @@
 
 ## 未リリース
 
+- `asset-new`: クラスと同じ名前のファイルに無い ScriptableObject は作らない（作ると m_Script が空になる）。
+- `add` で同じ名前のものが並んだとき・パスが同じ名前の複数に合ったときに `notes:` で知らせる。`batch` では知らせをその行の下に書く。
+- lint: `operator ==` の定義を static のフィールドと取り違えない。
+- 作る .gitignore: `.csproj` / `.sln` は根のものだけ外し、`bin/` `obj/` を外す。
+- unity-test: Unity の型を使わないロジックを、asmdef に分けて `dotnet run` で確かめる段。
 - ブリッジの `batch`（`bridge.sh batch <ファイル|->`）: 多くのコマンドを 1 回で送る（1 つずつの約 10 倍速い）。
 - `UIClick`: 文字がぴったり合うボタンを先に選び、部分一致が複数なら押さずに候補を返す。押せないボタンは押さない。
 - ビルドのあと、プロジェクトの設定をディスクに書き戻す（ビルド中に Input System が足した preloadedAssets が、開いたままのエディターでディスクに残らないように）。

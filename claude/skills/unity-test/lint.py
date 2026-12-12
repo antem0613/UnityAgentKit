@@ -32,7 +32,7 @@ for path in [os.path.join(top, '.claude', 'agentkit-lint-keep.txt'), os.path.joi
     break  # 見つかった最初の 1 つだけ読む（リポジトリの根 → Unity プロジェクトの根の順）
 
 fld = re.compile(r'^\s*((public|private|internal|protected)\s+)*static\s+(?!class\b|void\b|extern\b|partial\b|readonly\s+(?!(List|Dictionary|HashSet|Queue|Stack)))'
-                 r'(?:readonly\s+)?(?:event\s+)?([\w<>\[\],.?]+(?:<[^;=()]*>)?)\s+(\w+)\s*(=[^>].*)?(;|\{\s*get;\s*(private |internal )?set;.*)\s*(//.*)?$')
+                 r'(?:readonly\s+)?(?:event\s+)?([\w<>\[\],.?]+(?:<[^;=()]*>)?)\s+(?!operator\b)(\w+)\s*(=[^>].*)?(;|\{\s*get;\s*(private |internal )?set;.*)\s*(//.*)?$')
 reset = re.compile(r'RuntimeInitializeOnLoadMethod\((?:UnityEngine\.)?RuntimeInitializeLoadType\.SubsystemRegistration\)\]\s*\n\s*(?:private |internal |public )?static void \w+\(\)\s*(=>[^;]*;|\{.*?\n\s*\})', re.S)
 
 problems = []
