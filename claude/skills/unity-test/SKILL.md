@@ -56,6 +56,8 @@ bash $E stop           # 閉じる（未保存のシーンがあれば止まる�
    - 確かめる側は、Assets の外（例 `Tools/CoreTests/`）に置いたコンソールのプロジェクト。`<Compile Include="../../Assets/Scripts/Core/**/*.cs" />` でソースをそのまま取り込み、`<LangVersion>9.0</LangVersion>`（Unity と同じ）にする。テストの枠組みのパッケージは使わず、`Main` で確認を数えて失敗があれば終了コード 1 にすると、ネットワークなしで動く。
    - `dotnet run -c Release --project Tools/CoreTests` で流す。乱数は種から決まるもの（自前の擬似乱数。`UnityEngine.Random` も `System.Random` も使わない）にすると、同じ種の局面のハッシュを .NET と Unity で突き合わせられる（シナリオに .NET で出した値を書く）。
    - 自動で遊ぶ手の選び方（ボット）を同じところに置くと、何百回も遊ばせて勝率・倒れた階を数で見られる（バランスの調整）。
+   - 物理（Rigidbody・WheelCollider）の走りを流し直して確かめるときは、入力をフレームごとでなく物理の 1 歩（FixedUpdate）ごとに記録して、同じ 1 歩ごとに流す。PhysX は同じ入力・同じ置き方なら同じ結果になり、`Time.timeScale` を変えても変わらない（1 歩の大きさは fixedDeltaTime のまま）。フレームごとの入力（AgentInput のキー）は、フレームの長さで 1 歩あたりの入力が変わるので、毎回少しずれる。
+   - float を使うロジックは、Unity（Mono）と .NET で途中の精度が違うことがある（Mono は float の掛け算・足し算の途中を double のまま持つことがある。ECMA が許している）。`Math.Round(報酬 * 0.7f)` が片方で 4、もう片方で 3 になる、のように境目でずれ、長く流すと結果が変わる。途中の結果を `(float)(a * b)` と明示して丸める（.NET の値は変わらない）。どこでずれるかは、波・ターンごとの局面のハッシュを両方で出して突き合わせ、ずれた刻みの中身（float はビットのまま）を比べる。局面のハッシュの計算（`(long)(x * 1000)`）も丸めないと、ハッシュだけがずれる。
 
 2. **読む**（再生しない）
    調整値・データ・Prefab の構造の変更は、コードと Prefab / アセット（YAML）を読む、`bash $B where <名前>` で位置と外形を見る、`bash $B get <scene|Prefab>` / `asset-get` で中身を見る、で足りることが多い。
@@ -68,7 +70,9 @@ bash $E stop           # 閉じる（未保存のシーンがあれば止まる�
    bash $B shot <png> x y z  tx ty tz [fov] [w] [h]         # (x,y,z) から (tx,ty,tz) を見る
    bash $B shot-prefab Assets/.../X.prefab <png> [yaw] [pitch]   # Prefab だけ。yaw 0 は -Z 側から
    ```
-   何方向かから撮る（yaw を 35 / 145 / 215 / 325 などに変える）。png は Read で見る。png は一時フォルダ（スクラッチパッド）に置く。再生すると付く見た目（実行時のマテリアル・後処理）を確かめたいときだけ、再生して `screenshot` を使う。ビルドで見た目が変わらないかは、Development ビルドを `Game.exe -autoshot <png の絶対パス> [-autodelay 秒]` で起動して撮る（書いたら終わる。撮る前の状態は `DevAutoShot.BeforeShot` でゲームが作る）。
+   何方向かから撮る（yaw を 35 / 145 / 215 / 325 などに変える）。png は Read で見る。png は一時フォルダ（スクラッチパッド）に置く。再生すると付く見た目（実行時のマテリアル・後処理）を確かめたいときだけ、再生して `screenshot` を使う。ビルドで見た目が変わらないかは、Development ビルドを `Game.exe -autoshot <png の絶対パス> [-autodelay 秒]` で起動して撮る（書いたら終わる。撮る前の状態は `DevAutoShot.BeforeShot` でゲームが作る）。終了コードは起動から撮るまでに出た例外・エラーの数（`-logFile` のログに `[DevAutoShot] errors N` と最初の 1 つ）。ビルドに成功しても、コードで探したシェーダー（`Shader.Find`）がビルドで外れて起動すると落ちることがあるので、ビルドしたら 1 回撮る。
+   動いているもの（走る車・群れ）を時刻を決めて何枚か撮るときは、シナリオの中で時刻まで待ってから `yield return Shot("名前")` と撮る（`Temp/AgentKit/shots/名前.png`、ログに `[Scenario] shot <パス>`。バッチモードでも撮れる。ゲームの時刻で待つので、`Time.timeScale` を上げても同じ場面が撮れる）。
+   重さを確かめるときは、シナリオで `yield return AgentPerf.Measure(3f, r => res = r)` と測り、`res.AvgMs`・`res.GcAvgBytes` を Check する（バッチモードは描画しないので、描画込みの時間は画面のエディターで）。
 
 4. **動かす**（再生する）
    動き・判定は、その変更を確かめるシナリオだけを流す（下の「シナリオを選ぶ」）。
