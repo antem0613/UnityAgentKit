@@ -109,8 +109,13 @@ namespace UnityAgentKit.Editor
             }
         }
 
+        // quit を受けたら、返事を書いたあとの次の見回りで閉じる。
+        // delayCall は、画面のエディターが後ろにあると呼ばれないことがある（返事は「quitting」なのに閉じなかった）
+        static bool s_QuitRequested;
+
         static void Poll()
         {
+            if (s_QuitRequested) { s_QuitRequested = false; EditorApplication.Exit(0); return; }
             if (!Enabled || EditorApplication.timeSinceStartup < s_NextPoll) return;
             s_NextPoll = EditorApplication.timeSinceStartup + k_PollInterval;
 
@@ -198,7 +203,7 @@ namespace UnityAgentKit.Editor
                         if (EditorApplication.isPlaying) return "ERROR: stop play mode first";
                         var dirty = DirtyScenes();
                         if (dirty.Count > 0) return $"ERROR: unsaved scenes: {string.Join(", ", dirty)} (save or discard first)";
-                        EditorApplication.delayCall += () => EditorApplication.Exit(0);
+                        s_QuitRequested = true;
                         return Application.isBatchMode ? "quitting (batchmode)" : "quitting";
                     }
 

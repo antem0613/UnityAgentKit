@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace UnityAgentKit
 {
@@ -49,7 +50,12 @@ namespace UnityAgentKit
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetPlayStatics() { Instance = null; IsReady = null; AfterEachScenario = null; }
 
-        void Awake() => Instance = this;
+        void Awake()
+        {
+            // 走っているシナリオがシーンを読み込んだとき、新しいシーンの ScenarioRunner は使わない（結果は走っているほうが持つ）
+            if (Instance != null && Instance != this && Instance.IsRunning) { Destroy(gameObject); return; }
+            Instance = this;
+        }
         void OnDestroy() { if (Instance == this) Instance = null; }
 
         void Start()
@@ -131,6 +137,15 @@ namespace UnityAgentKit
         IEnumerator RunAll(List<string> names)
         {
             IsRunning = true;
+            // シナリオがシーンを読み込んでも消えないように（消えると DONE が出ず、run.sh が時間切れまで待つ）
+            bool kept = transform.parent == null;
+            if (kept) DontDestroyOnLoad(gameObject);
+#if UNITY_EDITOR
+            // 画面のエディターが後ろにあると、再生は約 10 fps に絞られ、時間で確かめるシナリオが粗くなる・遅くなる。
+            // 再生中だけ絞らせない（Application.runInBackground は再生を止めると元に戻り、設定には残らない）
+            // バッチモードでは入れない（入れると Input System が仮のキーボードの入力を捨てた）
+            if (!Application.isBatchMode) Application.runInBackground = true;
+#endif
             m_Pass = m_Fail = 0;
             m_Failures.Clear();
             for (float t = 0; IsReady != null && !SafeReady() && t < readyTimeout; t += Time.deltaTime) yield return null;
@@ -166,6 +181,8 @@ namespace UnityAgentKit
             LastSummary = $"[Scenario] DONE pass={m_Pass} fail={m_Fail}" + (m_Fail > 0 ? " failures: " + string.Join(" | ", m_Failures) : "");
             Debug.Log(LastSummary);
             IsRunning = false;
+            // 終わったら、そのとき開いているシーンに戻す（次の再生では、シーンにあるものがまた使われる）
+            if (kept && this != null) SceneManager.MoveGameObjectToScene(gameObject, SceneManager.GetActiveScene());
         }
 
         bool SafeReady()
