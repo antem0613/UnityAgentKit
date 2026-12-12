@@ -48,10 +48,9 @@ bash $E stop           # 閉じる（未保存のシーンがあれば止まる�
 
 1. **コンパイル**（数秒。Unity を使わない）
    ```bash
-   dotnet build Assembly-CSharp.csproj -nologo 2>&1 | tail -3          # Unity が作る .csproj（asmdef ごとにもある）
-   dotnet build Assembly-CSharp-Editor.csproj -nologo 2>&1 | tail -3   # Editor/ を変えたとき
+   python .claude/skills/unity-test/compile.py     # Unity が作った .csproj（Assembly-CSharp・asmdef ごと）を全部ビルドする
    ```
-   エラーが 0 でなければ直してから先へ進む。新しいファイルは、Unity が一度取り込むまで .csproj に入っていないことがある（`bash $B refresh`）。dotnet が無ければ `bash $B refresh` のあと `bash $B status` の `compileFailed` と `bash $B logs` を見る。
+   エラーが 0 でなければ直してから先へ進む。新しいファイルは、Unity が一度取り込むまで .csproj に入っていない。そのときは「まだ知らない」と名前が出るので、`bash $B refresh` してからもう一度。dotnet が無ければ `bash $B refresh` のあと `bash $B status` の `compileFailed` と `bash $B logs` を見る。
 
    **ロジックだけを Unity なしで流す**（数秒）: ターン制・ルール・自動生成のように、Unity の型を使わずに書けるロジックは、`"noEngineReferences": true` の asmdef（例 `Assets/Scripts/Core/`）に分けておくと、エディターを使わずに動かして確かめられる。
    - 確かめる側は、Assets の外（例 `Tools/CoreTests/`）に置いたコンソールのプロジェクト。`<Compile Include="../../Assets/Scripts/Core/**/*.cs" />` でソースをそのまま取り込み、`<LangVersion>9.0</LangVersion>`（Unity と同じ）にする。テストの枠組みのパッケージは使わず、`Main` で確認を数えて失敗があれば終了コード 1 にすると、ネットワークなしで動く。

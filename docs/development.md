@@ -17,6 +17,8 @@ Unity が作った、どれかのプロジェクトの `.csproj` から参照（
 python tools/check_compile.py <Unity プロジェクトのパス>
 ```
 
+ゲームの C# は `python tools/check_compile.py <Unity プロジェクトのパス> --game`（ゲームに入れたスキルの `compile.py` と同じ。Unity が作った .csproj をそのままビルドし、まだ取り込まれていない .cs の名前を出す）。
+
 出力の最後に `0 エラー`（`0 Error(s)`）が出ればよい。Unity のバージョンごとに API が違うので、最後は実際の Unity で確かめる。
 
 ## .meta
