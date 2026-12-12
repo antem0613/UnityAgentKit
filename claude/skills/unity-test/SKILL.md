@@ -27,6 +27,7 @@ bash $E stop           # 閉じる（未保存のシーンがあれば止まる�
 - Windows で Python などから `bridge.sh` を呼ぶときは、`bash` ではなく Git の bash をフルパスで呼ぶ（`subprocess.run(['bash', …])` は WSL の bash を拾い、何もせずに終わる）。
 - 起動したばかりのバッチモードのエディターは、シーンを開いていない。`run.sh` は自分で開く。編集するなら先に `bash $B open <シーン>`。
 - ユーザーが画面のエディターで同じプロジェクトを開いているなら、バッチモードは起動できない（同じプロジェクトを 2 つの Unity で開けない）。そのまま画面のエディターを使う。
+- 開いているエディターは、ビルド設定（`ProjectSettings/EditorBuildSettings.asset` など）をメモリに持っていて、閉じるときに書き戻す。`ProjectSettings/` のファイルを直すときは、先に `bash $E stop` し、直してから `start` する（動いたまま直すと、閉じたときに消える・重なる）。
 - バッチモードのログは `Logs/AgentKit-Editor.log`。
 
 パスは Unity プロジェクトのあるリポジトリの根から。Unity プロジェクトがサブフォルダにあっても、スクリプトが自分で探す（見つからなければ `UNITY_PROJECT=<パス>` を付ける）。
