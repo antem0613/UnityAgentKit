@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
@@ -102,17 +103,29 @@ namespace UnityAgentKit
         /// </summary>
         public static string UIClick(string[] args)
         {
-            var text = string.Join(" ", args);
+            var text = string.Join(" ", args).Trim();
+            var exact = new List<(MonoBehaviour b, string label)>();
+            var partial = new List<(MonoBehaviour b, string label)>();
             foreach (var b in Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
             {
                 if (b.GetType().FullName != "UnityEngine.UI.Button" || !b.isActiveAndEnabled) continue;
                 var label = TextOf(b.gameObject, true);
-                if (label == null || !label.Contains(text)) continue;
-                var onClick = b.GetType().GetProperty("onClick")?.GetValue(b);
-                onClick?.GetType().GetMethod("Invoke", System.Type.EmptyTypes)?.Invoke(onClick, null);
-                return $"clicked '{label}'";
+                if (label == null) continue;
+                if (label.Trim() == text) exact.Add((b, label));
+                else if (label.Contains(text)) partial.Add((b, label));
             }
-            return $"no button '{text}'";
+            // 文字がぴったり合うものを先に。部分一致は 1 つに決まるときだけ押す（"1" で "10" を押したりしない）
+            var pick = exact.Count > 0 ? exact : partial;
+            if (pick.Count == 0) return $"no button '{text}'";
+            if (pick.Count > 1)
+                return $"ERROR: {pick.Count} buttons match '{text}' ({(exact.Count > 0 ? "exact" : "partial")}): " +
+                       string.Join(", ", pick.Select(x => $"'{x.label}' at {PathOf(x.b.transform)}"));
+            var hit = pick[0];
+            var interactable = hit.b.GetType().GetProperty("interactable")?.GetValue(hit.b) as bool?;
+            if (interactable == false) return $"ERROR: button '{hit.label}' is not interactable";
+            var onClick = hit.b.GetType().GetProperty("onClick")?.GetValue(hit.b);
+            onClick?.GetType().GetMethod("Invoke", System.Type.EmptyTypes)?.Invoke(onClick, null);
+            return $"clicked '{hit.label}'";
         }
 
         /// <summary>find &lt;名前の一部&gt; — 名前に含むオブジェクトのパスと位置（無効なものも）。</summary>

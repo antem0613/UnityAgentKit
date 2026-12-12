@@ -14,6 +14,7 @@
 | コマンド | 再生中 | 内容 |
 |---|---|---|
 | `ping` / `status` / `help` | 可 | 生きているか・状態（再生・コンパイル・エラー・開いているシーン・未保存か） |
+| `batch <ファイル \| ->` | 可 | 1 行に 1 コマンドを順に実行する（`#` の行と空の行は飛ばす。ERROR で止まる。`play` `stop` `refresh` `reimport` `menu` `quit` は入れられない） |
 | `quit` | 不可 | エディターを閉じる（未保存のシーンがあれば止めて理由を返す）。`editor.sh stop` が使う |
 | `refresh` | 可 | 変更を取り込む（コンパイルが始まる） |
 | `reimport <asset...>` | 不可 | 取り込み直す |
@@ -63,7 +64,7 @@
 | `Find <名前の一部>` | 名前を含むオブジェクトのパスと位置 |
 | `Bounds <パス>` | Renderer ごとのメッシュ・頂点数・外形 |
 | `Overview x y z tx ty tz \| off` | 確認用のカメラを置く（`screenshot` で撮る） |
-| `UIClick <ボタンの文字>` | uGUI のボタンを文字で探して押す |
+| `UIClick <ボタンの文字>` | uGUI のボタンを文字で探して押す（ぴったり合うものを先に。部分一致が複数なら押さずに候補を返す。押せないボタンは押さない） |
 | `TimeScale [値]` | 時間の進み |
 | `KeyDown <キー...>` / `KeyUp <キー...>` / `KeysRelease` | 仮のキーボードで押す・離す・全部離す（Input System があるとき。キーは `UnityEngine.InputSystem.Key` の名前） |
 

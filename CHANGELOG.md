@@ -2,6 +2,9 @@
 
 ## 未リリース
 
+- ブリッジの `batch`（`bridge.sh batch <ファイル|->`）: 多くのコマンドを 1 回で送る（1 つずつの約 10 倍速い）。
+- `UIClick`: 文字がぴったり合うボタンを先に選び、部分一致が複数なら押さずに候補を返す。押せないボタンは押さない。
+- ビルドのあと、プロジェクトの設定をディスクに書き戻す（ビルド中に Input System が足した preloadedAssets が、開いたままのエディターでディスクに残らないように）。
 - 入力を流し込む `AgentInput`（Input System があるとき）: 仮のキーボード・ゲームパッドで押す・離す・押し続ける。フック `KeyDown` / `KeyUp` / `KeysRelease`。バッチモードのエディターでも Game ビューのフォーカスなしで届く。シナリオのあとは ScenarioRunner が全部離す。
 - `asset-new`: `shader:<シェーダー名>` でマテリアルを作る。複製の元に `Packages/` のアセットも使える。
 - Tilemap のコマンド: `tile-set`（1 マス・矩形）、`tile-rows`（文字の地図で塗る）、`tile-get`（文字の地図で見る）。

@@ -188,6 +188,9 @@ namespace UnityAgentKit.Editor
                 case "ping":
                     return "pong";
 
+                case "batch":
+                    return Batch(args);
+
                 case "quit":
                     {
                         // エディターを閉じる（バッチモードで起動したものを止めるとき。画面のエディターでも効く）。
@@ -349,9 +352,64 @@ namespace UnityAgentKit.Editor
             }
         }
 
+        // batch に入れられないコマンド（ドメインリロード・再生の切り替え・終了を起こすもの）
+        static readonly HashSet<string> k_NotInBatch = new HashSet<string> { "batch", "quit", "refresh", "reimport", "play", "stop", "menu" };
+
+        /// <summary>
+        /// 1 行に 1 つのコマンド（bridge.sh に渡すのと同じ書き方。空白で区切り、"…" か '…' でくくる）を順に実行する。
+        /// 1 往復ごとの待ち（約 0.5 秒）を省くため。ERROR が出たらそこで止める。
+        /// </summary>
+        static string Batch(List<string> lines)
+        {
+            if (lines.Count == 0) return "ERROR: batch needs command lines";
+            var sb = new StringBuilder();
+            int done = 0;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                var tokens = Tokenize(lines[i]);
+                if (tokens.Count == 0) continue;
+                var cmd = tokens[0];
+                tokens.RemoveAt(0);
+                string r;
+                if (k_NotInBatch.Contains(cmd)) r = $"ERROR: '{cmd}' cannot run in a batch (send it on its own)";
+                else
+                {
+                    try { r = Execute(cmd, tokens); }
+                    catch (Exception e) { r = "ERROR: " + (e is System.Reflection.TargetInvocationException t && t.InnerException != null ? t.InnerException.Message : e.Message); }
+                }
+                var first = r.Split('\n')[0];
+                sb.AppendLine($"[{i + 1}] {first}");
+                if (r.StartsWith("ERROR"))
+                {
+                    sb.AppendLine($"stopped at line {i + 1} of {lines.Count} ({done} done): {lines[i]}");
+                    return "ERROR in batch\n" + sb.ToString().TrimEnd();
+                }
+                done++;
+            }
+            return $"batch: {done} command(s)\n" + sb.ToString().TrimEnd();
+        }
+
+        static List<string> Tokenize(string line)
+        {
+            var list = new List<string>();
+            var cur = new StringBuilder();
+            char quote = '\0';
+            bool any = false;
+            foreach (var c in line)
+            {
+                if (quote != '\0') { if (c == quote) quote = '\0'; else cur.Append(c); continue; }
+                if (c == '"' || c == '\'') { quote = c; any = true; continue; }
+                if (char.IsWhiteSpace(c)) { if (any || cur.Length > 0) { list.Add(cur.ToString()); cur.Clear(); any = false; } continue; }
+                cur.Append(c);
+            }
+            if (any || cur.Length > 0) list.Add(cur.ToString());
+            return list;
+        }
+
         const string Help =
             "commands:\n" +
             "  ping | status | help | quit | refresh | reimport <asset...> | menu \"<allowed prefix>/...\"\n" +
+            "  batch <line...>   (bridge.sh batch <file|->: one command per line, stops at the first ERROR; not play/stop/refresh/menu)\n" +
             "  open <scene> | reload <scene> | save | discard | play [scene] [reload] | stop   (play skips the domain reload unless 'reload')\n" +
             "  screenshot <png> [w h] (play; batchmode renders the cameras directly) | shot ... | shot-prefab ... | where <name> | logs [keep] | clear-logs\n" +
             "  hook <name> [args...] (play; public static string Name(string[] args) in a [BridgeHooks] class)\n" +
