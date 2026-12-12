@@ -50,7 +50,7 @@ bash $E stop           # 閉じる（未保存のシーンがあれば止まる�
    ```bash
    python .claude/skills/unity-test/compile.py     # Unity が作った .csproj（Assembly-CSharp・asmdef ごと）を全部ビルドする
    ```
-   エラーが 0 でなければ直してから先へ進む。新しいファイルは、Unity が一度取り込むまで .csproj に入っていない。そのときは「まだ知らない」と名前が出るので、`bash $B refresh` してからもう一度。dotnet が無ければ `bash $B refresh` のあと `bash $B status` の `compileFailed` と `bash $B logs` を見る。
+   エラーが 0 でなければ直してから先へ進む。新しいファイルは、Unity が一度取り込むまで .csproj に入っていない。そのときは「まだ知らない」と名前が出るので、`bash $B refresh` してからもう一度（バッチモードでは .csproj が作り直されず、名前が出たままのことがある。そのときは Unity のコンパイル結果 `bash $B status` の `compileFailed` を見る）。dotnet が無ければ `bash $B refresh` のあと `bash $B status` の `compileFailed` と `bash $B logs` を見る。
 
    **ロジックだけを Unity なしで流す**（数秒）: ターン制・ルール・自動生成のように、Unity の型を使わずに書けるロジックは、`"noEngineReferences": true` の asmdef（例 `Assets/Scripts/Core/`）に分けておくと、エディターを使わずに動かして確かめられる。
    - 確かめる側は、Assets の外（例 `Tools/CoreTests/`）に置いたコンソールのプロジェクト。`<Compile Include="../../Assets/Scripts/Core/**/*.cs" />` でソースをそのまま取り込み、`<LangVersion>9.0</LangVersion>`（Unity と同じ）にする。テストの枠組みのパッケージは使わず、`Main` で確認を数えて失敗があれば終了コード 1 にすると、ネットワークなしで動く。
@@ -129,7 +129,7 @@ public class DoorScenarios : ScenarioSuite
 - 1 つのシナリオで確かめるのは、1 つの対象・1 つの機能だけ。既存の束に足さない。
 - 説明の末尾に流すシーンを `（T02）` のように書く。
 - 決まった状態から始め、前のシナリオが残した状態に頼らない。後片付けは `Cleanup()` か `ScenarioRunner.AfterEachScenario`。シナリオは同じ再生の中で続けて流れるので、ゲームに「最初からやり直す」（シーンを読み直さないもの）を作って、シナリオの頭で呼ぶとよい。
-- 操作は、ゲームのメソッドを呼ぶより、入力を流し込むほうが本物に近い（Input System のとき）: `AgentInput.Down(Key.D)` / `Up` / `yield return AgentInput.Hold(Key.Space, 0.3f)` / `Tap(Key.E)` / `Stick(v)` / `Press(GamepadButton.South)`。シナリオのあとは ScenarioRunner が全部離す。バッチモードではフレームがとても速いので、長さが効く操作（ジャンプの高さなど）はフレーム数でなく `Hold(キー, 秒)` で書く。
+- 操作は、ゲームのメソッドを呼ぶより、入力を流し込むほうが本物に近い（Input System のとき）: `AgentInput.Down(Key.D)` / `Up` / `yield return AgentInput.Hold(Key.Space, 0.3f)` / `Tap(Key.E)` / `Stick(v)` / `Press(GamepadButton.South)`。マウスは `yield return AgentInput.Click(画面の座標)` / `ClickWorld(ワールドの点)`（Camera.main で写す。右は `MouseButton.Right`）/ `MouseMove`・`MouseDown`・`MouseUp`。UI のボタンもこのマウスで押せるが、文字で押すなら `BuiltinHooks.UIClick`。シナリオのあとは ScenarioRunner が全部離す。バッチモードではフレームがとても速いので、長さが効く操作（ジャンプの高さなど）はフレーム数でなく `Hold(キー, 秒)` で書く。
 - 決め打ちの `WaitForSeconds` より、`WaitUntil(条件, タイムアウト)` / `Expect(…)` で待つ。`Check` の文には数値を入れる（落ちたときに読める）。
 - テスト用のコード（シナリオ・フック）は、テスト用の asmdef か `#if UNITY_EDITOR || DEVELOPMENT_BUILD` に入れ、製品に入れない。
 - シーンの既定（`sceneScenarios`）には、ユーザーに頼まれない限り入れない（名前を指定すれば流れる）。

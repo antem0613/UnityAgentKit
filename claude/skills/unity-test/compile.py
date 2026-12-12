@@ -34,30 +34,48 @@ def check_game(project):
         print(f'.csproj が古い（もう無いファイル）: {g}')
     out = tempfile.mkdtemp(prefix='agentkit-game-')
     errors, code = [], 0
-    for f in projs:
-        path, temp = os.path.join(project, f), None
-        text = open(path, encoding='utf-8').read()
-        missing = [inc for inc in re.findall(r'<Compile Include="([^"]+)"', text)
-                   if not os.path.exists(os.path.join(project, inc))]
+    # 古い .csproj（もう無いファイルがある）は、それを外した写しを横に置いてビルドする（無いファイルがあると、ほかのエラーまで
+    # 出なくなるため）。写しを参照する .csproj も、参照先を写しに替えた写しにする
+    texts = {f: open(os.path.join(project, f), encoding='utf-8').read() for f in projs}
+    copies = {}
+    for f, text in texts.items():
+        missing = [inc for inc in re.findall(r'<Compile Include="([^"]+)"', text) if not os.path.exists(os.path.join(project, inc))]
         if missing:
-            # 古い .csproj: 無いファイルを外した写しを横に置いてビルドする（無いファイルがあると、ほかのエラーまで出なくなるため）
             for inc in missing:
                 text = re.sub(r'\s*<Compile Include="' + re.escape(inc) + r'"\s*/>', '', text)
-            temp = path[:-7] + '.agentkit-check.csproj'
-            open(temp, 'w', encoding='utf-8').write(text)
-        try:
-            r = subprocess.run(['dotnet', 'build', '-nologo', '-v', 'q', temp or path, '-o', os.path.join(out, f[:-7])],
+            copies[f] = text
+    changed = True
+    while changed:
+        changed = False
+        for f in projs:
+            text = copies.get(f, texts[f])
+            for g in list(copies):
+                ref = f'Include="{g}"'
+                if ref in text:
+                    text = text.replace(ref, f'Include="{g[:-7]}.agentkit-check.csproj"')
+                    copies[f] = text
+                    changed = True
+    temps = []
+    try:
+        for f, text in copies.items():
+            t = os.path.join(project, f[:-7] + '.agentkit-check.csproj')
+            open(t, 'w', encoding='utf-8').write(text)
+            temps.append(t)
+        for f in projs:
+            target = os.path.join(project, f[:-7] + '.agentkit-check.csproj') if f in copies else os.path.join(project, f)
+            r = subprocess.run(['dotnet', 'build', '-nologo', '-v', 'q', target, '-o', os.path.join(out, f[:-7])],
                                capture_output=True, text=True, encoding='utf-8', errors='replace')
-        finally:
-            if temp and os.path.exists(temp):
-                os.remove(temp)
-        errors += errors_of(r.stdout)
-        code = code or r.returncode
+            errors += errors_of(r.stdout)
+            code = code or r.returncode
+    finally:
+        for t in temps:
+            if os.path.exists(t):
+                os.remove(t)
     errors = sorted(set(errors))
     for e in errors:
         print(e)
     print(f'エラー {len(errors)} 件（{len(projs)} 個の .csproj）' + (f'、Unity がまだ知らないファイル {len(unknown)} 個' if unknown else '')
-          + (f'、.csproj が古い（bash $B refresh で作り直される）' if gone else ''))
+          + (f'、.csproj が古い（Unity が作り直すまで。バッチモードでは作り直さないことがある）' if gone else ''))
     return 0 if code == 0 and not unknown else 1
 
 if __name__ == '__main__':

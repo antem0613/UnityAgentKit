@@ -2,6 +2,8 @@
 
 ## 未リリース
 
+- AgentInput に仮のマウス: `Click(画面の座標)`・`ClickWorld(ワールドの点)`・`MouseMove`/`MouseDown`/`MouseUp`。フック `MouseClick`・`MouseClickWorld`。
+- `compile.py`: 古い .csproj の写しを参照するほかの .csproj も写しに替える（Assembly-CSharp-Editor が古い Assembly-CSharp を引いて CS2001 が出ていた）。
 - `tile-set`・`tile-rows` のあと、当たり判定（TilemapCollider2D・CompositeCollider2D）の形を作り直す。バッチモードでは古い形のまま保存されていた。
 - unity-test に `compile.py`: ゲームの C# を Unity なしでコンパイルする（まだ取り込まれていない・もう無いファイルも名前で出す）。キットからは `tools/check_compile.py <プロジェクト> --game`。
 - ScenarioRunner: シナリオがシーンを読み込んでも、走っている間は消えない（DONE が出ずに時間切れまで待っていた）。
