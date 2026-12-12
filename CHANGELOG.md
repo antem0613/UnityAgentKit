@@ -2,6 +2,8 @@
 
 ## 未リリース
 
+- `tile-set`・`tile-rows` のあと、当たり判定（TilemapCollider2D・CompositeCollider2D）の形を作り直す。バッチモードでは古い形のまま保存されていた。
+- unity-test に `compile.py`: ゲームの C# を Unity なしでコンパイルする（まだ取り込まれていない・もう無いファイルも名前で出す）。キットからは `tools/check_compile.py <プロジェクト> --game`。
 - ScenarioRunner: シナリオがシーンを読み込んでも、走っている間は消えない（DONE が出ずに時間切れまで待っていた）。
 - 画面のエディターが後ろにあるとき、シナリオと入力の間は再生を絞らせない（約 10 fps になっていた）。
 - `quit`: 画面のエディターが後ろにあっても閉じる。

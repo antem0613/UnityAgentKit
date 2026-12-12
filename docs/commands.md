@@ -49,7 +49,7 @@
 | `asset-set <asset[#sub]> <property \| importer.<property>> <value>` | アセットの値を変える。`importer.` で取り込みの設定（TextureImporter など）を変えて取り込み直す |
 | `asset-get <asset> [property \| importer \| importer.<property>]` | アセットの中身・取り込みの設定を見る |
 | `tile-set <target> <Tilemap のパス> <タイル \| null> <x,y> [x2,y2]` | 1 マスか矩形にタイルを置く・消す（Tilemap モジュールがあるとき） |
-| `tile-rows <target> <パス> <左上 x,y> <凡例 c=タイル;...> <行...>` | 文字の地図で塗る（行は上から、`.` は消す、`_` はそのまま） |
+| `tile-rows <target> <パス> <左上 x,y> <凡例 c=タイル;...> <行...>` | 文字の地図で塗る（行は上から、`.` は消す、`_` はそのまま）。塗ったあと、その Tilemap の当たり判定の形を作り直す |
 | `tile-get <target> <パス> [凡例]` | 置いてあるタイルを文字の地図で見る |
 
 値の書き方は unity-edit-assets スキルの「set の値」。

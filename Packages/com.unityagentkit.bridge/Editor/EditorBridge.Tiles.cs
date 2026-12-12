@@ -78,7 +78,7 @@ namespace UnityAgentKit.Editor
             for (int y = Mathf.Min(a.y, b.y); y <= Mathf.Max(a.y, b.y); y++)
                 for (int x = Mathf.Min(a.x, b.x); x <= Mathf.Max(a.x, b.x); x++) { tm.SetTile(new Vector3Int(x, y, 0), tile); n++; }
             EditorUtility.SetDirty(tm);
-            return $"{(tile == null ? "cleared" : "set")} {n} cell(s) of {args[1]}{(tile != null ? " to " + tile.name : "")}";
+            return $"{(tile == null ? "cleared" : "set")} {n} cell(s) of {args[1]}{(tile != null ? " to " + tile.name : "")}{RebuildColliders(tm)}";
         }
 
         static string TileRows(EditTarget target, List<string> args)
@@ -102,7 +102,35 @@ namespace UnityAgentKit.Editor
                 }
             }
             EditorUtility.SetDirty(tm);
-            return $"painted {args.Count - 4} row(s) of {args[1]}: set {set}, cleared {cleared}";
+            return $"painted {args.Count - 4} row(s) of {args[1]}: set {set}, cleared {cleared}{RebuildColliders(tm)}";
+        }
+
+        /// <summary>
+        /// 塗った Tilemap の当たり判定の形を作り直す。画面のエディターなら次のフレームで作り直されるが、
+        /// バッチのコマンドはそれを待たずに保存するので、CompositeCollider2D の形が古いまま残る。
+        /// 物理の部品が無くても動くよう、型は名前で探す。
+        /// </summary>
+        static string RebuildColliders(Tilemap tm)
+        {
+            var done = new List<string>();
+            foreach (var c in tm.GetComponents<Component>())
+            {
+                if (c == null) continue;
+                var type = c.GetType();
+                string method = type.Name == "TilemapCollider2D" ? "ProcessTilemapChanges" : type.Name == "CompositeCollider2D" ? "GenerateGeometry" : null;
+                if (method == null) continue;
+                var m = type.GetMethod(method, System.Type.EmptyTypes);
+                if (m == null) continue;
+                // 塗り直しても変わらないマスしかないと、変更を拾うだけでは古い形が残る。入れ直して全部から作らせる
+                if (type.Name == "TilemapCollider2D" && c is Behaviour bh && bh.enabled) { bh.enabled = false; bh.enabled = true; }
+                m.Invoke(c, null);
+                EditorUtility.SetDirty(c);
+                done.Add($"{type.Name}.{method}");
+            }
+            // Composite は TilemapCollider2D の形から作るので、両方あれば Composite をもう一度
+            var composite = tm.GetComponent("CompositeCollider2D");
+            if (composite != null) composite.GetType().GetMethod("GenerateGeometry", System.Type.EmptyTypes)?.Invoke(composite, null);
+            return done.Count > 0 ? $" (colliders rebuilt: {string.Join(", ", done)})" : "";
         }
 
         static string TileGet(EditTarget target, List<string> args)

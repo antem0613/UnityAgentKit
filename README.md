@@ -25,7 +25,7 @@ claude/                              ゲームのプロジェクトに入れる 
 .claude/skills/                      このリポジトリで使うスキル: install-into-project（導入）, distill-game-branch（蒸留）
 docs/                                運用（operations.md）・使うときの前提（usage.md）・コマンド（commands.md）・記録（records/）・ひな形（templates/）
 install.py                           プロジェクトに入れる・更新する
-tools/check_compile.py               Unity を使わずにキットの C# をコンパイルする
+tools/check_compile.py               Unity を使わずにキットの C# をコンパイルする（--game でゲームの C#）
 tools/kit.py                         運用の補助（ブランチの状態・worktree・記録・ゲームの名前の確認）
 ```
 
