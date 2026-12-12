@@ -113,8 +113,11 @@ namespace UnityAgentKit
             return InputSystem.AddDevice<T>(name);
         }
 
-        static void Prepare()
+        static void Prepare(InputDevice own)
         {
+            // フレームが数秒止まると（重い計算・コンパイル）、Windows が「応答なし」としてフォーカスを外し、
+            // 既定の backgroundBehavior（ResetAndDisableNonBackgroundDevices）が仮の機器まで無効にする。無効なら戻す
+            if (!own.enabled) InputSystem.EnableDevice(own);
 #if UNITY_EDITOR
             // 画面のエディターが後ろにあると、再生は約 10 fps に絞られ、押す長さが粗くなる。再生中だけ絞らせない（設定には残らない）
             // バッチモードでは入れない（入れると Input System が仮のキーボードの入力を捨てた）
@@ -196,14 +199,14 @@ namespace UnityAgentKit
         static void SendKeyboard()
         {
             var kb = Keyboard;
-            Prepare();
+            Prepare(kb);
             InputSystem.QueueStateEvent(kb, new KeyboardState(held.ToArray()));
         }
 
         static void SendMouse()
         {
             var m = Mouse;
-            Prepare();
+            Prepare(m);
             var state = new MouseState { position = mousePos };
             foreach (var b in mouseButtons) state = state.WithButton(b);
             InputSystem.QueueStateEvent(m, state);
@@ -212,7 +215,7 @@ namespace UnityAgentKit
         static void SendGamepad()
         {
             var pad = Gamepad;
-            Prepare();
+            Prepare(pad);
             var state = new GamepadState { leftStick = stick };
             foreach (var b in buttons) state = state.WithButton(b);
             InputSystem.QueueStateEvent(pad, state);

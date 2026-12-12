@@ -2,6 +2,10 @@
 
 ## 未リリース
 
+- シナリオから画面を撮る `Shot("名前")`（ScenarioSuite）。中身は Runtime の AgentShot（バッチモードの `screenshot` と同じくカメラを直に描く）。
+- AgentPerf（シナリオの `AgentPerf.Measure`、フック `PerfStart` / `PerfStop`）: フレーム時間と GC を測る。
+- DevAutoShot: `-autoshot` で起動したとき、撮るまでに出た例外・エラーを数えて終了コードにする。窓が後ろにあっても止まらない。
+- AgentInput: フレームが数秒止まってフォーカスが外れ、仮の入力機器が無効になったら、送る前に戻す（キーが効かなくなっていた）。
 - AgentInput に仮のマウス: `Click(画面の座標)`・`ClickWorld(ワールドの点)`・`MouseMove`/`MouseDown`/`MouseUp`。フック `MouseClick`・`MouseClickWorld`。
 - `compile.py`: 古い .csproj の写しを参照するほかの .csproj も写しに替える（Assembly-CSharp-Editor が古い Assembly-CSharp を引いて CS2001 が出ていた）。
 - `tile-set`・`tile-rows` のあと、当たり判定（TilemapCollider2D・CompositeCollider2D）の形を作り直す。バッチモードでは古い形のまま保存されていた。

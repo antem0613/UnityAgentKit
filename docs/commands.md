@@ -68,6 +68,7 @@
 | `TimeScale [値]` | 時間の進み |
 | `KeyDown <キー...>` / `KeyUp <キー...>` / `KeysRelease` | 仮のキーボードで押す・離す・全部離す（Input System があるとき。キーは `UnityEngine.InputSystem.Key` の名前） |
 | `MouseClick <x> <y> [right]` / `MouseClickWorld <x> <y> <z> [right]` | 仮のマウスで、画面の座標（左下が 0,0）か、ワールドの点を Camera.main で写した所をクリックする。シナリオからは `AgentInput.Click` / `ClickWorld` |
+| `PerfStart` / `PerfStop` | フレーム時間と GC を測り始める / 結果（フレーム数・平均・95%・最大の時間、1 フレームの GC の平均と最大、GC の回数）。シナリオからは `AgentPerf.Measure(秒, r => …)`。バッチモードは描画しないので、描画込みの時間は画面のエディターで |
 
 ## bridge.sh の終了コード
 

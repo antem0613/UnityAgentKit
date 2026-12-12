@@ -49,6 +49,19 @@ namespace UnityAgentKit
             Check(condition(), what);
         }
 
+        /// <summary>
+        /// 今の画面を PNG に撮る（フレームの終わりまで待つ）。置き場所は <see cref="AgentShot.Dir"/>/&lt;name&gt;.png、名前に拡張子があればそのまま。
+        /// ログに <c>[Scenario] shot &lt;パス&gt;</c> と出る（Read で見る）。バッチモードでも撮れる（後処理の効果は付かない）。
+        /// </summary>
+        protected IEnumerator Shot(string name, int width = 1280, int height = 720)
+        {
+            // バッチモードでは WaitForEndOfFrame が来ない（シナリオが止まる）。カメラを直に描くので、フレームの途中でもよい
+            if (Application.isBatchMode) yield return null; else yield return new WaitForEndOfFrame();
+            var file = System.IO.Path.IsPathRooted(name) ? name : System.IO.Path.Combine(AgentShot.Dir, name.EndsWith(".png") ? name : name + ".png");
+            var r = AgentShot.Cameras(file, width, height);
+            Debug.Log($"[Scenario] shot {file} — {r}");
+        }
+
         /// <summary>シナリオが終わったとき（失敗・例外のときも）に呼ばれる。入力を離す・状態を戻すなど。</summary>
         public virtual void Cleanup() { }
     }
