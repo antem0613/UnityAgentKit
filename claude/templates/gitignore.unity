@@ -13,9 +13,13 @@
 .vs/
 .vscode/
 .idea/
-*.csproj
-*.sln
-*.slnx
+# Unity が根に作るもの（手で作ったテストのプロジェクトなど、下のフォルダのものは残す）
+/*.csproj
+/*.sln
+/*.slnx
+# dotnet のビルドの生成物
+[Bb]in/
+[Oo]bj/
 *.suo
 *.user
 *.pidb

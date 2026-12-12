@@ -51,6 +51,11 @@ bash $E stop           # 閉じる（未保存のシーンがあれば止まる�
    ```
    エラーが 0 でなければ直してから先へ進む。新しいファイルは、Unity が一度取り込むまで .csproj に入っていないことがある（`bash $B refresh`）。dotnet が無ければ `bash $B refresh` のあと `bash $B status` の `compileFailed` と `bash $B logs` を見る。
 
+   **ロジックだけを Unity なしで流す**（数秒）: ターン制・ルール・自動生成のように、Unity の型を使わずに書けるロジックは、`"noEngineReferences": true` の asmdef（例 `Assets/Scripts/Core/`）に分けておくと、エディターを使わずに動かして確かめられる。
+   - 確かめる側は、Assets の外（例 `Tools/CoreTests/`）に置いたコンソールのプロジェクト。`<Compile Include="../../Assets/Scripts/Core/**/*.cs" />` でソースをそのまま取り込み、`<LangVersion>9.0</LangVersion>`（Unity と同じ）にする。テストの枠組みのパッケージは使わず、`Main` で確認を数えて失敗があれば終了コード 1 にすると、ネットワークなしで動く。
+   - `dotnet run -c Release --project Tools/CoreTests` で流す。乱数は種から決まるもの（自前の擬似乱数。`UnityEngine.Random` も `System.Random` も使わない）にすると、同じ種の局面のハッシュを .NET と Unity で突き合わせられる（シナリオに .NET で出した値を書く）。
+   - 自動で遊ぶ手の選び方（ボット）を同じところに置くと、何百回も遊ばせて勝率・倒れた階を数で見られる（バランスの調整）。
+
 2. **読む**（再生しない）
    調整値・データ・Prefab の構造の変更は、コードと Prefab / アセット（YAML）を読む、`bash $B where <名前>` で位置と外形を見る、`bash $B get <scene|Prefab>` / `asset-get` で中身を見る、で足りることが多い。
 

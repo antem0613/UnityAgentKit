@@ -40,12 +40,12 @@
 |---|---|
 | `scene-new <path>` | 空のシーンを作って開く |
 | `prefab-new <path> [元の Prefab] [variant=1]` | 空の Prefab・複製・バリアント |
-| `add <target> <prefab \| empty[:名前] \| primitive:Cube> [parent= name= pos= rot= scale= world=1]` | 置く |
+| `add <target> <prefab \| empty[:名前] \| primitive:Cube> [parent= name= pos= rot= scale= world=1]` | 置く（同じ階層に同じ名前があれば `notes:` で知らせる。パスは最初のものに合い、ほかは `名前[1]` で指す） |
 | `set <target> <path> <Component> <property> <value>` | 値を変える（`items[+]` で配列の末尾に足す。配列に `a, b, c` で中身ごと、`[]` で空に） |
 | `component <target> <path> <Type> [remove]` | コンポーネントを足す・外す |
 | `remove <target> <path>` | 消す |
 | `get <target> [path] [Component] [property]` | 中身を見る |
-| `asset-new <path> <型名 \| 元のアセット \| shader:<シェーダー名>>` | ScriptableObject を作る・アセットを複製する（元は `Assets/` か `Packages/`）・マテリアルを作る |
+| `asset-new <path> <型名 \| 元のアセット \| shader:<シェーダー名>>` | ScriptableObject を作る・アセットを複製する（元は `Assets/` か `Packages/`）・マテリアルを作る。ScriptableObject のクラスが同じ名前のファイル（`X.cs`）に無ければ作らない |
 | `asset-set <asset[#sub]> <property \| importer.<property>> <value>` | アセットの値を変える。`importer.` で取り込みの設定（TextureImporter など）を変えて取り込み直す |
 | `asset-get <asset> [property \| importer \| importer.<property>]` | アセットの中身・取り込みの設定を見る |
 | `tile-set <target> <Tilemap のパス> <タイル \| null> <x,y> [x2,y2]` | 1 マスか矩形にタイルを置く・消す（Tilemap モジュールがあるとき） |

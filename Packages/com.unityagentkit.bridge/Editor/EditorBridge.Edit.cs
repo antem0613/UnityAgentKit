@@ -132,8 +132,12 @@ namespace UnityAgentKit.Editor
                     for (int i = start; i < parts.Length; i++)
                     {
                         var (name, index) = SplitIndex(parts[i]);
-                        current = level.Where(t => t.name == name).Skip(index).FirstOrDefault();
+                        var matches = level.Where(t => t.name == name).ToList();
+                        current = matches.Skip(index).FirstOrDefault();
                         if (current == null) break;
+                        // 同じ名前が複数あるのに番号を付けていなければ、どれを使ったかを知らせる（取り違えに気づけるように）
+                        if (matches.Count > 1 && !parts[i].EndsWith("]"))
+                            EditorBridge.Note($"{matches.Count} objects are named '{name}' here; used the first. Write {name}[1] and so on for the others");
                         level = current.Cast<Transform>();
                     }
                     found = current != null ? current.gameObject : null;
@@ -253,6 +257,11 @@ namespace UnityAgentKit.Editor
             }
             if (opts.TryGetValue("scale", out var scale))
                 go.transform.localScale = scale.Contains(",") ? ParseVector3(scale) : Vector3.one * ParseFloat(scale);
+            var siblings = go.transform.parent != null ? go.transform.parent.Cast<Transform>()
+                : target.IsPrefab ? Enumerable.Empty<Transform>() : target.scene.GetRootGameObjects().Select(g => g.transform);
+            int same = siblings.Count(t => t.name == go.name);
+            if (same > 1)
+                EditorBridge.Note($"there are now {same} objects named '{go.name}' at this level (paths pick the first; write {go.name}[{same - 1}] for this one). If this was a retry, remove the extra");
             return $"added {target.PathOf(go.transform)} to {target.Label}";
         }
 
@@ -412,6 +421,13 @@ namespace UnityAgentKit.Editor
             if (types.Count == 0) throw new EditException($"unknown ScriptableObject type: {args[1]}");
             if (types.Count > 1) throw new EditException($"ambiguous type {args[1]}: {string.Join(", ", types.Select(t => t.FullName))} (use the full name)");
             var so = ScriptableObject.CreateInstance(types[0]);
+            // Unity はクラスと同じ名前のファイル（X.cs）からしかスクリプトを引けない。引けないまま作ると m_Script が空のアセットになり、
+            // 読み込めず、参照にも入れられない（作ったときは成功に見える）
+            if (MonoScript.FromScriptableObject(so) == null)
+            {
+                Object.DestroyImmediate(so);
+                throw new EditException($"{types[0].FullName} is not in a file named {types[0].Name}.cs, so Unity cannot link an asset to its script. Move the class to its own {types[0].Name}.cs (one ScriptableObject per file) and refresh");
+            }
             AssetDatabase.CreateAsset(so, path);
             AssetDatabase.SaveAssets();
             return $"created {types[0].Name} {path}";

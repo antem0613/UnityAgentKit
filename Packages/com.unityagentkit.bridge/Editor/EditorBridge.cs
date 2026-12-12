@@ -371,6 +371,7 @@ namespace UnityAgentKit.Editor
                 var cmd = tokens[0];
                 tokens.RemoveAt(0);
                 string r;
+                int notesBefore = s_Notes.Count;
                 if (k_NotInBatch.Contains(cmd)) r = $"ERROR: '{cmd}' cannot run in a batch (send it on its own)";
                 else
                 {
@@ -379,6 +380,9 @@ namespace UnityAgentKit.Editor
                 }
                 var first = r.Split('\n')[0];
                 sb.AppendLine($"[{i + 1}] {first}");
+                // その行で出た知らせは、その行の下に書く（どの行のものか分かるように）
+                for (int n = notesBefore; n < s_Notes.Count; n++) sb.AppendLine($"    note: {s_Notes[n]}");
+                if (s_Notes.Count > notesBefore) s_Notes.RemoveRange(notesBefore, s_Notes.Count - notesBefore);
                 if (r.StartsWith("ERROR"))
                 {
                     sb.AppendLine($"stopped at line {i + 1} of {lines.Count} ({done} done): {lines[i]}");
