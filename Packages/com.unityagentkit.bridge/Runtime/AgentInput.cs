@@ -99,6 +99,9 @@ namespace UnityAgentKit
         static void Prepare()
         {
 #if UNITY_EDITOR
+            // 画面のエディターが後ろにあると、再生は約 10 fps に絞られ、押す長さが粗くなる。再生中だけ絞らせない（設定には残らない）
+            // バッチモードでは入れない（入れると Input System が仮のキーボードの入力を捨てた）
+            if (!Application.isBatchMode) Application.runInBackground = true;
             if (savedBehavior == null)
             {
                 savedBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
