@@ -67,6 +67,7 @@
 | `UIClick <ボタンの文字>` | uGUI のボタンを文字で探して押す（ぴったり合うものを先に。部分一致が複数なら押さずに候補を返す。押せないボタンは押さない） |
 | `TimeScale [値]` | 時間の進み |
 | `KeyDown <キー...>` / `KeyUp <キー...>` / `KeysRelease` | 仮のキーボードで押す・離す・全部離す（Input System があるとき。キーは `UnityEngine.InputSystem.Key` の名前） |
+| `MouseClick <x> <y> [right]` / `MouseClickWorld <x> <y> <z> [right]` | 仮のマウスで、画面の座標（左下が 0,0）か、ワールドの点を Camera.main で写した所をクリックする。シナリオからは `AgentInput.Click` / `ClickWorld` |
 
 ## bridge.sh の終了コード
 
