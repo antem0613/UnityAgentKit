@@ -174,11 +174,11 @@ python .claude/skills/unity-test/lint.py
 
 ## ブリッジを直接使う
 
-`bash $B <コマンド> [引数...]`。返事の先頭 5 行は見出し（id・コマンド・時刻・`playing/compiling/compileFailed`・`---`）。1 回の往復に 1 秒近くかかる。全コマンドは `bash $B help`。
+`bash $B <コマンド> [引数...]`。返事の先頭 5 行は見出し（id・コマンド・時刻・`playing/compiling/compileFailed`・`---`）。1 回の往復に 1 秒近くかかる。続けて多く送るときは、1 行に 1 コマンドを書いて `bash $B batch <ファイル>`（`-` なら標準入力）で 1 回で送る（ERROR の行で止まる。`play` `stop` `refresh` `reimport` `menu` は入れられない）。全コマンドは `bash $B help`。
 
 - 再生しなくてよい: `status` / `refresh` / `reimport <asset>` / `open <シーン>` / `reload <シーン>` / `save` / `discard` / `where <名前>` / `shot …` / `shot-prefab …` / `logs [keep]` / `clear-logs` / `menu "<許したメニュー>"` / `memory [unload | <型名>]`
 - シーン・Prefab・データアセットの編集: unity-edit-assets スキル。
-- 再生中だけ: `screenshot <png>`、`hook <名前> [引数...]`。組み込みのフック: `Run` `Scenario`（run.sh が使う）、`Scenarios`、`Tree [ルート] [深さ]`、`Find <名前の一部>`、`Bounds <パス>`、`Overview x y z tx ty tz | off`、`UIClick <ボタンの文字>`、`TimeScale [値]`。プロジェクトのフックは `[BridgeHooks]` を付けたクラスの `public static string 名前(string[] args)`。
+- 再生中だけ: `screenshot <png>`、`hook <名前> [引数...]`。組み込みのフック: `Run` `Scenario`（run.sh が使う）、`Scenarios`、`Tree [ルート] [深さ]`、`Find <名前の一部>`、`Bounds <パス>`、`Overview x y z tx ty tz | off`、`UIClick <ボタンの文字>`（文字がぴったり合うボタンを先に、部分一致は 1 つに決まるときだけ押す）、`TimeScale [値]`。プロジェクトのフックは `[BridgeHooks]` を付けたクラスの `public static string 名前(string[] args)`。
 - タイミングが大事な確認は、フックを順に呼ぶのではなくシナリオに書く。
 - 返事の末尾に `notes:` があれば読む（ディスクから読み直した、ビルド一覧に足した、未保存の変更を捨ててバックアップした、メニューを止めた、など）。
 

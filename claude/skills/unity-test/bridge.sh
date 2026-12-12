@@ -46,6 +46,13 @@ if [ "$1" = "dialog-press" ]; then
   echo "$res"
   case "$res" in pressed:*) $DIALOGS log "${confirmed:+user-confirmed}${confirmed:-agent}" "$line" "$button"; exit 0 ;; *) exit 1 ;; esac
 fi
+if [ "$1" = "batch" ]; then
+  # 1 行に 1 コマンドのファイル（- なら標準入力）を 1 回で送る。空の行と # で始まる行は飛ばす
+  src="${2:--}"; [ "$src" = "-" ] && src=/dev/stdin
+  [ "$src" = /dev/stdin ] || [ -f "$src" ] || { echo "使い方: bridge.sh batch <ファイル|->"; exit 2; }
+  mapfile -t blines < <(tr -d '\r' < "$src" | grep -v '^[[:space:]]*\(#\|$\)')
+  set -- batch "${blines[@]}"
+fi
 id=$RANDOM$RANDOM
 { echo $id; for a in "$@"; do echo "$a"; done; } > $DIR/request.tmp
 mv $DIR/request.tmp $DIR/request.txt
